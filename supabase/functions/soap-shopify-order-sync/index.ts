@@ -73,6 +73,18 @@ Deno.serve(async (req) => {
     return json({ ok: Object.values(results).every((v) => !v.startsWith("error")), results });
   }
 
+  // Diagnóstico de permisos de la app (solo nombres de scopes).
+  if ((body as { scopes?: boolean }).scopes === true) {
+    const r = await fetch("https://" + shop + "/admin/api/2026-10/graphql.json", {
+      method: "POST",
+      headers: { "X-Shopify-Access-Token": token, "Content-Type": "application/json" },
+      body: JSON.stringify({ query: "{currentAppInstallation{accessScopes{handle}} giftCards(first:1){nodes{id}}}" }),
+      signal: AbortSignal.timeout(15000),
+    });
+    const w = await r.json();
+    return json({ scopes: w.data?.currentAppInstallation?.accessScopes?.map((s: { handle: string }) => s.handle), gift_cards_error: w.errors?.map((e: { message: string }) => e.message) ?? null });
+  }
+
   // Diagnóstico: suscripciones de webhook de esta app (solo lectura, sin datos de clientes).
   if ((body as { webhooks?: boolean }).webhooks === true) {
     const r = await fetch("https://" + shop + "/admin/api/2026-10/graphql.json", {
