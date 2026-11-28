@@ -156,7 +156,39 @@ Deno.serve(async (req) => {
       }
       pages++; hasNext = orders.pageInfo.hasNextPage; cursor = orders.pageInfo.endCursor;
     }
-    return json({ ok: true, dry_run: dryRun, processed, pages, morePages: hasNext, diff });
+    // Tarjetas regalo: saldo inicial y actual (sin código). Se refrescan en cada ejecución.
+    let giftCards: number | string = 0;
+    try {
+      let gcCursor: string | null = null, gcNext = true, gcPages = 0;
+      while (gcNext && gcPages < 10) {
+        const r = await fetch("https://" + shop + "/admin/api/2026-10/graphql.json", {
+          method: "POST",
+          headers: { "X-Shopify-Access-Token": token, "Content-Type": "application/json" },
+          body: JSON.stringify({ variables: { after: gcCursor }, query: `query($after:String){giftCards(first:100,after:$after){pageInfo{hasNextPage endCursor}nodes{id lastCharacters enabled createdAt updatedAt expiresOn deactivatedAt initialValue{amount currencyCode} balance{amount currencyCode} order{id}}}}` }),
+          signal: AbortSignal.timeout(20000),
+        });
+        const g = await r.json();
+        if (g.errors?.length) throw new Error(g.errors[0].message);
+        const conn = g.data.giftCards;
+        // deno-lint-ignore no-explicit-any
+        const rows = conn.nodes.map((c: any) => ({
+          gift_card_gid: c.id, order_gid: c.order?.id ?? null, last_characters: c.lastCharacters,
+          initial_value: Number(c.initialValue.amount), balance: Number(c.balance.amount), currency: c.balance.currencyCode,
+          enabled: c.enabled, created_at: c.createdAt, expires_on: c.expiresOn, deactivated_at: c.deactivatedAt,
+          shopify_updated_at: c.updatedAt, captured_at: new Date().toISOString(),
+        }));
+        if (rows.length && !dryRun) {
+          const { error } = await db.from("os_shopify_gift_cards").upsert(rows, { onConflict: "gift_card_gid" });
+          if (error) throw new Error(error.message);
+        }
+        giftCards = (giftCards as number) + rows.length;
+        gcNext = conn.pageInfo.hasNextPage; gcCursor = conn.pageInfo.endCursor; gcPages++;
+      }
+    } catch (e) {
+      giftCards = "error: " + (e as Error).message;
+      console.error("soap-shopify-order-sync gift cards", (e as Error).message);
+    }
+    return json({ ok: true, dry_run: dryRun, processed, pages, morePages: hasNext, diff, giftCards });
   } catch (e) {
     console.error("soap-shopify-order-sync", (e as Error).message);
     return json({ ok: false, error: (e as Error).message, processed, pages, diff }, 502);
