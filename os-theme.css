@@ -447,3 +447,37 @@ html[data-sc] .os-mmonth-dots i.completed{background:#C5BDA8}
 html[data-sc] .os-mmonth-dots i.private{background:#656E5A}
 html[data-sc] .os-mmonth-day.sel .os-mmonth-dots i{background:#fff}
 html[data-sc] .os-cal-main .os-event.full .os-event-time{color:#F2F0EF!important}
+
+/* ---------- Ficha del taller para enviar ---------- */
+html[data-sc] .os-modal:has(.os-share)>h2{display:none}
+html[data-sc] .os-share{background:#FFFFFF;border:1px solid #D9CFBE;border-radius:20px;overflow:hidden;box-shadow:0 1px 2px rgba(59,53,32,.06),0 14px 30px -18px rgba(59,53,32,.35);color:var(--ink);font-variant-numeric:tabular-nums}
+html[data-sc] .os-share-head{background:var(--brown);color:var(--cream);padding:16px 20px 18px;display:flex;flex-direction:column;gap:4px}
+html[data-sc] .os-share-brand{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+html[data-sc] .os-share-brand span{font:400 13px var(--serif);letter-spacing:.02em}
+html[data-sc] .os-share-brand em{font:200 13px var(--sans);font-style:normal;color:var(--linen)}
+html[data-sc] .os-share-brand small{font:300 11px var(--sans);color:var(--linen)}
+html[data-sc] .os-share-head strong{font:400 30px/1.1 var(--serif);color:var(--cream)}
+html[data-sc] .os-share-head>span{font:300 14px var(--sans)}
+html[data-sc] .os-share-facts{display:grid;grid-template-columns:1fr 1fr 1.4fr;border-bottom:1px solid var(--linen)}
+html[data-sc] .os-share-facts>div{padding:12px 16px;border-right:1px solid var(--linen)}
+html[data-sc] .os-share-facts>div:last-child{border-right:0}
+html[data-sc] .os-share-facts small{display:block;font:300 11px var(--sans);color:var(--brown)}
+html[data-sc] .os-share-facts b{font:400 30px/1.15 var(--serif)}
+html[data-sc] .os-share-facts span{display:block;margin-top:8px;font:400 14px var(--sans)}
+html[data-sc] .os-share-facts span.warn{color:var(--clay)}
+html[data-sc] .os-share-list{padding:4px 20px 8px}
+html[data-sc] .os-share-row{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid #F1ECE3}
+html[data-sc] .os-share-row i{width:20px;height:20px;border-radius:6px;border:1.5px solid var(--sand);flex-shrink:0}
+html[data-sc] .os-share-row span{flex:1;font:300 15px var(--sans)}
+html[data-sc] .os-share-row b{font:400 20px var(--serif);min-width:24px;text-align:right}
+html[data-sc] .os-share-total{display:flex;justify-content:space-between;padding:10px 0 4px;font:400 13px var(--sans)}
+html[data-sc] .os-share-foot{background:#F7F4EE;padding:10px 20px;font:300 12px var(--sans);color:var(--muted)}
+html[data-sc] .os-share-actions{display:flex;gap:8px;margin:12px 0}
+html[data-sc] .os-share-actions .os-btn{flex:1;justify-content:center}
+html[data-sc] details.os-manage{margin-top:4px;border:1px solid var(--line);border-radius:16px;background:#FFFFFF;padding:0 16px}
+html[data-sc] details.os-manage>summary{cursor:pointer;list-style:none;padding:14px 0;font:400 14px var(--sans);color:var(--ink);display:flex;justify-content:space-between}
+html[data-sc] details.os-manage>summary::-webkit-details-marker{display:none}
+html[data-sc] details.os-manage>summary::after{content:"Ver ▾";font:300 12.5px var(--sans);color:var(--clay)}
+html[data-sc] details.os-manage[open]>summary::after{content:"Ocultar ▴"}
+html[data-sc] details.os-manage[open]{padding-bottom:14px}
+html[data-sc] details.os-manage .os-card{box-shadow:none!important}
