@@ -1131,7 +1131,7 @@ document.addEventListener("change",async e=>{const el=e.target.closest("[data-re
 document.addEventListener("click",async e=>{const el=e.target.closest("[data-review-note]");if(!el)return;e.stopImmediatePropagation();const id=el.dataset.reviewNote,old=(state.integrityQueue||[]).find(x=>x.reservation_id===id);if(!old)return;const note=prompt("Nota de revisión · "+old.booking_name+" (indica la fuente o evidencia)",old.resolution_note||"");if(note===null)return;const q=await db.from("os_reservation_review_tracking").upsert({reservation_id:id,review_status:old.review_status||"open",resolution_note:note.trim()||null,reviewed_by:state.user?.id||null,reviewed_at:new Date().toISOString(),updated_at:new Date().toISOString()},{onConflict:"reservation_id"});if(q.error)return notify(q.error.message,true);await loadIntegrityQueue();render();notify("Nota guardada")},true);
 
 function render(){if(state.page==="finance"&&state.financeTab==="decisions")queueMicrotask(osFinanceCalc);if(state.mode==="auth"){root.innerHTML='<div class="os-login"><div class="os-card"><h1>Acceso a datos reales</h1><p>Tu cuenta ya puede entrar. Si no recuerdas la contraseña, te enviamos un enlace seguro por correo.</p><form id="authform">'+field("email","Correo","email","",'required')+field("password","Contraseña","password","",'required minlength="6"')+'<button class="os-btn">Entrar</button></form><div class="os-actions">'+btn("Enviarme un enlace de acceso","magic","alt")+btn("Crear cuenta","signup","alt")+btn("Volver a demo","demo","alt")+"</div></div></div>";return}if(state.mode==="pending"){root.innerHTML='<div class="os-login"><div class="os-card"><h1>Cuenta pendiente</h1><p>Una administradora debe activar tu acceso en Supabase para utilizar reservas reales.</p>'+btn("Volver a demo","demo")+btn("Cerrar sesión","logout","alt")+"</div></div>";return}
-const localDay=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Madrid",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());const organicDue=(state.organicPublications||[]).filter(p=>["draft","scheduled"].includes(p.publication_status)&&(p.planned_date|| (p.scheduled_at?new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Madrid",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(p.scheduled_at)):""))<=localDay&&(p.planned_date||p.scheduled_at)).length;const nav=[["dashboard","Inicio"],["calendar","Calendario"],["workshops","Talleres"],["reservations","Compras"],["alerts","Centro de alertas"],["instructors","Instructores"],["inventory","Inventario"],["finance","Finanzas"],["marketing","Marketing"],["system","Estado del sistema"],["settings","Ajustes"]],body=state.page==="calendar"?calendar():state.page==="workshops"?talleresPage():state.page==="reservations"?reservations():state.page==="dashboard"?dashboard():state.page==="alerts"?(osCentralAlerts()+reviewPage()+integrityAuditPanel()+integrityQueuePanel()):state.page==="inventory"?inventory():state.page==="instructors"?instructorPaymentsPage():state.page==="finance"?financePage():state.page==="marketing"?marketingPage():state.page==="system"?systemStatus():label((nav.find(([k])=>k===state.page)||[0,state.page])[1],"Módulo previsto para desarrollar después")+'<div class="os-card">Todavía no hay funciones operativas en este módulo.</div>';
+const localDay=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Madrid",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());const organicDue=(state.organicPublications||[]).filter(p=>["draft","scheduled"].includes(p.publication_status)&&(p.planned_date|| (p.scheduled_at?new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Madrid",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(p.scheduled_at)):""))<=localDay&&(p.planned_date||p.scheduled_at)).length;const nav=[["dashboard","Inicio"],["calendar","Calendario"],["workshops","Talleres"],["reservations","Compras"],["alerts","Centro de alertas"],["instructors","Instructores"],["inventory","Inventario"],["finance","Finanzas"],["marketing","Marketing"],["system","Estado del sistema"],["settings","Ajustes"]],body=state.page==="calendar"?calendar():state.page==="workshops"?talleresPage():state.page==="reservations"?reservations():state.page==="dashboard"?homePage():state.page==="alerts"?(osCentralAlerts()+reviewPage()+integrityAuditPanel()+integrityQueuePanel()):state.page==="inventory"?inventory():state.page==="instructors"?instructorPaymentsPage():state.page==="finance"?financePage():state.page==="marketing"?marketingPage():state.page==="system"?systemStatus():label((nav.find(([k])=>k===state.page)||[0,state.page])[1],"Módulo previsto para desarrollar después")+'<div class="os-card">Todavía no hay funciones operativas en este módulo.</div>';
 root.innerHTML='<div class="os-shell"><aside class="os-side"><h2 role="button" tabindex="0" data-key="nav:dashboard" style="cursor:pointer" title="Ir a Inicio">Soap and Candles</h2><div class="os-side-status">'+(state.mode==="live"?"Datos en vivo":"Modo demo")+'</div><nav>'+nav.map(([k,v])=>(k==="dashboard"?'<span class="os-nav-group">Operación</span>':k==="instructors"?'<span class="os-nav-group">Negocio</span>':"")+'<button class="'+(state.page===k?"active":"")+'" data-key="nav:'+k+'"><span class="os-nav-label">'+v+'</span>'+navBadge(k)+"</button>").join("")+'</nav><div style="margin-top:25px">'+btn(state.mode==="demo"?"Acceder a datos reales":"Cerrar sesión",state.mode==="demo"?"login":"logout","alt")+"</div></aside><main class=\"os-main\">"+(state.mode==="demo"?'<div class="os-banner">MODO DEMO · Histórico desde 01/10/2026 · Datos locales ficticios; no se conectan a Shopify ni a clientes reales.</div>':"")+body+"</main></div>";if(state.modal)showModal()}
 function open(kind,name,content){state.modal={kind,name,content};showModal()}
 function showModal(){document.querySelector(".os-modalback")?.remove();const d=state.modal;if(!d)return;document.body.insertAdjacentHTML("beforeend",'<div class="os-modalback"><div class="os-modal"><h2>'+d.name+'</h2><form id="osform">'+d.content+'<div class="os-actions" style="justify-content:flex-end;margin-top:20px">'+btn("Cerrar","close","alt")+(["detail","detail-res"].includes(d.kind)?"":'<button class="os-btn" type="submit">Guardar</button>')+"</div></form></div></div>")}
@@ -1361,6 +1361,85 @@ function talleresPage(){
   '</tbody></table>'+(rows.length?"":'<p class="os-muted">'+(tab==="private"?"No hay eventos privados.":"No hay talleres realizados en este periodo.")+'</p>')+'</div><p class="os-muted" style="margin-top:10px">Vendidas: S Shopify · A Atrápalo (incluye sobreaforo aceptado) · O otros. Facturado neto: ventas sin IVA y descontando la comisión de cada plataforma según su último extracto. Ganado: contribución tras materiales, vino y personal; se completará al trabajar Finanzas.</p></div>';
  }
  return label("Talleres","Ocupación, asistencia, descuadres y resultado de cada taller")+metrics+tabs+body;
+}
+
+// ---------- Inicio (B1) ----------
+function homeSold(s){const c=capacityFor(s.id);return c?Number(c.live_expected)||0:totalDemand(s.id)}
+function homeInstructor(id){return (state.workshops||[]).find(w=>w.session_id===id)?.instructor||instructorFor(id)||""}
+function homeMadridKey(d){return new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Madrid",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(d))}
+function homeTime(d){return new Intl.DateTimeFormat("es-ES",{timeZone:"Europe/Madrid",hour:"2-digit",minute:"2-digit"}).format(new Date(d))}
+function homeDay(d){return new Intl.DateTimeFormat("es-ES",{timeZone:"Europe/Madrid",weekday:"short",day:"numeric"}).format(new Date(d)).replace(".","")}
+function homeDayLong(d){return new Intl.DateTimeFormat("es-ES",{timeZone:"Europe/Madrid",weekday:"long",day:"numeric",month:"short"}).format(new Date(d)).replace(".","")}
+function homeAgo(d){if(!d)return"—";const t=new Date(d),now=new Date(),k=homeMadridKey(t),today=homeMadridKey(now),yest=homeMadridKey(new Date(now-864e5));return k===today?"Hoy "+homeTime(t):k===yest?"Ayer "+homeTime(t):new Intl.DateTimeFormat("es-ES",{timeZone:"Europe/Madrid",day:"numeric",month:"short"}).format(t).replace(".","")}
+function homePage(){
+ const now=new Date(),hour=Number(new Intl.DateTimeFormat("es-ES",{timeZone:"Europe/Madrid",hour:"numeric",hour12:false}).format(now));
+ const greet=hour<13?"Buenos días":hour<20?"Buenas tardes":"Buenas noches";
+ const dateLong=new Intl.DateTimeFormat("es-ES",{timeZone:"Europe/Madrid",weekday:"long",day:"numeric",month:"long"}).format(now);
+ const isPublic=s=>!/privad|b2b|gratuit/i.test(s.title||"");
+ const todayKey=homeMadridKey(now);
+ const upcoming=(state.sessions||[]).filter(s=>s.status==="scheduled"&&(new Date(s.ends_at||s.starts_at)>=now||homeMadridKey(s.starts_at)===todayKey)).sort((a,b)=>a.starts_at.localeCompare(b.starts_at));
+ const next=upcoming[0];
+ const inv=admin()&&state.inventory?state.inventory:null;
+ let shortage=[],wine=null;
+ if(inv){try{shortage=inventoryForecast(inv.materials,inv.recipes).rows.filter(r=>r.shortage>0)}catch(e){shortage=[]}const w=(inv.materials||[]).find(m=>/vino/i.test(m.name||""));wine=w?Number(w.on_hand):null}
+
+ // 1. Hoy / próximo
+ let hero="";
+ if(next){
+  const sold=homeSold(next),cap=Number(next.capacity)||0,pct=cap?Math.min(100,Math.round(sold/cap*100)):0,instr=homeInstructor(next.id),isToday=homeMadridKey(next.starts_at)===todayKey;
+  const state_=sold>cap?"Sobreaforo +"+(sold-cap):sold>=cap?"Completo":(cap-sold)+" libres";
+  hero='<section class="os-home2-hero"><div class="os-home2-hero-top"><span class="os-home2-kicker">'+(isToday?"HOY":"PRÓXIMO · "+esc(homeDayLong(next.starts_at)).toUpperCase())+'</span><span class="os-home2-pill">'+state_+'</span></div>'+
+  '<div class="os-home2-hero-title"><span class="os-home2-time">'+homeTime(next.starts_at)+'</span><span>'+esc(next.title||"Taller")+'</span></div>'+
+  '<div class="os-home2-track"><i style="width:'+pct+'%"></i></div>'+
+  '<div class="os-home2-facts"><div><span>Plazas</span><strong>'+sold+' / '+cap+'</strong></div><div><span>Imparte</span><b class="'+(instr?"":"warn")+'">'+(instr?esc(instr):"Sin asignar")+'</b></div><div><span>Material</span><b class="'+(shortage.length?"warn":"")+'">'+(inv?(shortage.length?"Falta "+esc(shortage[0].material.name):"Suficiente"):"—")+'</b></div><div><span>Vino</span><b>'+(wine===null?"—":wine+" botellas")+'</b></div></div>'+
+  '<div class="os-home2-actions">'+btn("Ver taller","session:"+next.id,"alt")+'</div></section>';
+ }else hero='<section class="os-home2-hero"><span class="os-home2-kicker">PRÓXIMO TALLER</span><div class="os-home2-hero-title"><span>No hay talleres programados</span></div><div class="os-home2-actions">'+btn("Ir al calendario","nav:calendar","alt")+'</div></section>';
+
+ // 2. Necesita tu atención
+ const todo=[];
+ const week=upcoming.filter(s=>new Date(s.starts_at)-now<7*864e5);
+ const noInstr=week.filter(s=>!homeInstructor(s.id));
+ if(noInstr.length)todo.push({t:noInstr.length===1?"Taller sin instructora":noInstr.length+" talleres sin instructora",s:noInstr.slice(0,3).map(s=>homeDay(s.starts_at)+" "+homeTime(s.starts_at)).join(" · "),cta:"Asignar",key:"nav:workshops",warn:true});
+ if(shortage.length)todo.push({t:"Material bajo mínimos",s:shortage.slice(0,2).map(r=>esc(r.material.name)+" · faltan "+r.shortage+" "+esc(r.material.unit||"")).join(" · "),cta:"Ver inventario",key:"invt:forecast",warn:true});
+ const over=(state.capacitySnapshot||[]).filter(c=>Number(c.live_over_capacity)>0&&upcoming.some(s=>s.id===c.session_id));
+ if(over.length)todo.push({t:"Sobreaforo en "+over.length+(over.length===1?" taller":" talleres"),s:"Revisa las plazas antes del taller",cta:"Revisar",key:"nav:workshops",warn:true});
+ const pendingClose=(state.workshops||[]).filter(w=>w.is_past&&!w.closed_at&&w.status!=="cancelled").length;
+ if(pendingClose)todo.push({t:pendingClose===1?"Taller pendiente de cierre":pendingClose+" talleres pendientes de cierre",s:"Registra asistentes y vino",cta:"Cerrar",key:"nav:workshops"});
+ const issues=(state.centralImportIssues||[]).length+(state.centralInbox||[]).length;
+ if(issues)todo.push({t:"Incidencias por revisar",s:issues+" en el Centro de alertas",cta:"Revisar",key:"nav:alerts"});
+ const cow=(state.reconciliation||[]).filter(x=>x.reconciliation_status&&x.reconciliation_status!=="matched").length;
+ if(cow)todo.push({t:"Pedido de Cowlendar por revisar",s:cow+(cow===1?" pedido":" pedidos")+" no coincide con el OS",cta:"Ver",key:"nav:alerts"});
+ const todoHtml='<section class="os-home2-card"><div class="os-home2-head"><h2>Necesita tu atención</h2>'+(todo.length?'<span class="os-nav-badge warn">'+todo.length+'</span>':'')+'</div>'+
+  (todo.length?todo.slice(0,5).map(x=>'<button type="button" class="os-home2-todo" data-key="'+x.key+'"><i class="'+(x.warn?"warn":"")+'"></i><span><strong>'+x.t+'</strong><small>'+x.s+'</small></span><em>'+x.cta+' →</em></button>').join(""):'<p class="os-muted">Todo en orden. No hay nada pendiente.</p>')+'</section>';
+
+ // 3. Esta semana
+ const strip=upcoming.slice(0,5).map(s=>{const sold=homeSold(s),cap=Number(s.capacity)||0,pct=cap?Math.min(100,Math.round(sold/cap*100)):0;const soon=new Date(s.starts_at)-now<10*864e5;const note=sold>cap?"Sobreaforo":sold>=cap?"Completo":(soon&&pct<45&&isPublic(s))?"Va flojo":(cap-sold)+" libres";const cls=sold>=cap?"full":(note==="Va flojo"?"low":"");
+  return '<button type="button" class="os-home2-day '+cls+'" data-key="session:'+s.id+'"><span class="os-home2-day-top"><span>'+esc(homeDay(s.starts_at))+'</span><span>'+homeTime(s.starts_at)+'</span></span><strong>'+sold+'/'+cap+'</strong><span class="os-home2-track small"><i style="width:'+pct+'%"></i></span><small>'+note+'</small></button>'}).join("");
+ const weekHtml='<section class="os-home2-card"><div class="os-home2-head"><h2>Próximos talleres</h2><button type="button" class="os-home2-link" data-key="nav:workshops">Ver talleres →</button></div><div class="os-home2-strip">'+(strip||'<p class="os-muted">Sin talleres programados.</p>')+'</div></section>';
+
+ // 4. Últimas compras
+ const sessById=new Map((state.sessions||[]).map(s=>[s.id,s]));
+ const res=(state.reservations||[]).filter(r=>r.status!=="cancelled").map(r=>({at:purchaseOf(r).at,what:r.seats+(Number(r.seats)===1?" plaza":" plazas"),for:sessById.get(r.session_id)?homeDayLong(sessById.get(r.session_id).starts_at):"—",ch:r.source,acq:acquisitionFor(r.id)}));
+ const gifts=(state.shopifyOrderRegistry||[]).filter(o=>o.order_kind==="gift_card").map(o=>({at:o.order_created_at,what:"Tarjeta regalo",for:formatMoney(o.gross_amount),ch:"gift",acq:"—"}));
+ const recent=res.concat(gifts).filter(x=>x.at).sort((a,b)=>String(b.at).localeCompare(String(a.at))).slice(0,6);
+ const chName={shopify:"Shopify",atrapalo:"Atrápalo",manual:"Manual",gift:"Regalo"};
+ const salesHtml='<section class="os-home2-card"><div class="os-home2-head"><h2>Últimas compras</h2><button type="button" class="os-home2-link" data-key="nav:reservations">Ver compras →</button></div>'+
+  (recent.length?recent.map(x=>'<div class="os-home2-sale"><span class="os-muted">'+homeAgo(x.at)+'</span><span><strong>'+x.what+'</strong> <span class="os-muted">· '+esc(x.for)+'</span></span><span class="os-chip os-chip-'+(x.ch==="gift"?"manual":esc(x.ch))+'">'+(chName[x.ch]||esc(x.ch))+'</span><span class="os-muted os-home2-acq">'+esc(x.acq)+'</span></div>').join(""):'<p class="os-muted">Aún no hay compras.</p>')+'</section>';
+
+ // 5. El mes en 3 cifras (talleres públicos realizados)
+ const ym=d=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Madrid",year:"numeric",month:"2-digit"}).format(new Date(d));
+ const thisM=ym(now),prevM=ym(new Date(now.getFullYear(),now.getMonth()-1,15));
+ const done=(state.workshops||[]).filter(w=>w.is_past&&w.status!=="cancelled"&&(w.event_kind||"public")==="public"&&w.actual_attendees!==null);
+ const agg=m=>{const r=done.filter(w=>ym(w.starts_at)===m);const att=r.reduce((t,w)=>t+Number(w.actual_attendees),0),cap=r.reduce((t,w)=>t+Number(w.capacity||0),0);return{n:r.length,net:r.reduce((t,w)=>t+Number(w.billed_net||0),0),occ:cap?att/cap:null,per:r.length?att/r.length:null}};
+ const a=agg(thisM),b=agg(prevM);
+ const delta=(x,y)=>x===null||y===null||!b.n?'':(x>=y?'<span class="os-home2-delta up">↑ vs mes anterior</span>':'<span class="os-home2-delta down">↓ vs mes anterior</span>');
+ const monthName=new Intl.DateTimeFormat("es-ES",{timeZone:"Europe/Madrid",month:"long"}).format(now);
+ const kpi=(l,v,d)=>'<div class="os-home2-kpi"><div><span>'+l+'</span><strong>'+v+'</strong></div>'+d+'</div>';
+ const kpis=admin()?kpi("Facturado neto · "+monthName,a.n?formatMoney(a.net):"—",delta(a.net,b.net))+kpi("Ocupación realizada",a.occ===null?"—":Math.round(a.occ*100)+" %",delta(a.occ,b.occ))+kpi("Asistentes por taller",a.per===null?"—":a.per.toFixed(1).replace(".",","),delta(a.per,b.per)):"";
+
+ const sync='<div class="os-home2-sync"><i></i>'+(state.mode==="live"?"Datos en vivo · actualizado "+(state.lastHomeRefresh?homeTime(state.lastHomeRefresh):homeTime(now)):"Modo demo")+'</div>';
+ return '<div class="os-home2"><div class="os-bar"><div><span class="os-home2-date">'+esc(dateLong.charAt(0).toUpperCase()+dateLong.slice(1))+'</span><h1>'+greet+'</h1></div><div class="os-actions">'+btn("Actualizar","refresh","alt")+(admin()?btn("+ Nueva reserva","new-reservation"):"")+'</div></div>'+
+  '<div class="os-home2-row">'+hero+todoHtml+'</div>'+weekHtml+'<div class="os-home2-row">'+salesHtml+(kpis?'<section class="os-home2-kpis">'+kpis+'</section>':'')+'</div>'+sync+'</div>';
 }
 
 const PAY_ES={PAID:"Pagada",PARTIALLY_REFUNDED:"Reembolso parcial",REFUNDED:"Reembolsada",PENDING:"Pendiente",VOIDED:"Anulada",AUTHORIZED:"Autorizada"};
