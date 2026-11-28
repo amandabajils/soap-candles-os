@@ -28,6 +28,18 @@ $$;
 revoke all on function public.os_session_results_admin() from public, anon;
 grant execute on function public.os_session_results_admin() to authenticated, service_role;
 
+-- Comisión sin IVA (el IVA de la comisión es recuperable) del último extracto de cada plataforma.
+create or replace function public.os_platform_fee_rates_admin()
+returns table (provider text, fee_rate numeric)
+language sql stable security definer set search_path = '' as $f$
+  select distinct on (m.provider) m.provider, m.fee_base / nullif(m.charges_gross, 0)
+  from public.os_finance_processor_monthly_statements m
+  where (select private.is_admin()) and m.charges_gross > 0
+  order by m.provider, m.period desc
+$f$;
+revoke all on function public.os_platform_fee_rates_admin() from public, anon;
+grant execute on function public.os_platform_fee_rates_admin() to authenticated, service_role;
+
 create or replace view public.os_workshop_overview with (security_invoker = true) as
 with res as (
   select r.session_id,
@@ -46,6 +58,11 @@ with res as (
   select r.session_id, sum(f.paid_amount - coalesce(f.refunded_amount, 0)) as amount
   from public.reservations r join public.reservation_financials f on f.reservation_id = r.id
   where r.source <> 'atrapalo' group by r.session_id
+), shop_split as (
+  select r.session_id,
+    sum(f.paid_amount - coalesce(f.refunded_amount, 0)) filter (where r.source = 'shopify') as shopify_gross,
+    sum(f.paid_amount - coalesce(f.refunded_amount, 0)) filter (where r.source not in ('shopify','atrapalo')) as other_gross
+  from public.reservations r join public.reservation_financials f on f.reservation_id = r.id group by r.session_id
 ), atr_money as (
   select s.id as session_id, sum(l.gross_amount) as amount
   from public.atrapalo_booking_ledger l
@@ -56,8 +73,18 @@ with res as (
   from public.os_instructor_shifts sh left join public.os_instructors i on i.id = sh.instructor_id
   group by sh.session_id
 )
+, vat as (
+  select 0.21::numeric as rate
+), fees as (
+  select max(fee_rate) filter (where provider = 'atrapalo') as atr,
+         max(fee_rate) filter (where provider = 'shopify_payments') as shop
+  from public.os_platform_fee_rates_admin()
+)
 select
-  s.id as session_id, s.title, s.starts_at, s.capacity, s.status, s.closed_at,
+  s.id as session_id, s.title,
+  case when s.title ~* 'privad|b2b' then 'private'
+       when s.title ~* 'gratuit|colabora|prensa|influenc' then 'special'
+       else 'public' end as event_kind, s.starts_at, s.capacity, s.status, s.closed_at,
   (s.starts_at < now()) as is_past,
   coalesce(res.sold_seats, 0) + coalesce(ovf.overflow_seats, 0) as sold_seats,
   coalesce(res.shopify_seats, 0) as shopify_seats,
@@ -75,6 +102,10 @@ select
   staff.cost as staff_cost,
   coalesce(w.bottles, sr.wine_bottles) as wine_bottles,
   nullif(coalesce(shop_money.amount, 0) + coalesce(atr_money.amount, 0), 0) as billed_gross,
+  nullif(round(
+      coalesce(sp.shopify_gross, 0) / (1 + vat.rate) - coalesce(sp.shopify_gross, 0) * fees.shop
+    + coalesce(atr_money.amount, 0) / (1 + vat.rate) - coalesce(atr_money.amount, 0) * fees.atr
+    + coalesce(sp.other_gross, 0) / (1 + vat.rate), 2), 0) as billed_net,
   fr.revenue_net_estimate as revenue_net,
   fr.contribution_before_fees_and_overhead as earned
 from public.workshop_sessions s
@@ -88,7 +119,9 @@ left join public.os_session_wine_usage w on w.session_id = s.id
 left join lateral (select x.wine_bottles from public.session_reports x where x.session_id = s.id order by x.submitted_at desc nulls last limit 1) sr on true
 left join shop_money on shop_money.session_id = s.id
 left join atr_money on atr_money.session_id = s.id
-left join public.os_session_results_admin() fr on fr.session_id = s.id;
+left join public.os_session_results_admin() fr on fr.session_id = s.id
+left join shop_split sp on sp.session_id = s.id
+cross join vat cross join fees;
 
 revoke all on public.os_workshop_overview from anon;
 grant select on public.os_workshop_overview to authenticated, service_role;
