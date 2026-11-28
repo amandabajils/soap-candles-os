@@ -391,3 +391,59 @@ html[data-sc] .os-cal-layout.week{grid-template-columns:1fr}
 html[data-sc] .os-cal-main .os-event-row{flex-wrap:wrap;row-gap:0}
 html[data-sc] .os-cal-main .os-event .os-event-occupancy{font-size:10.5px}
 html[data-sc] .os-week-card .os-week-top{flex-wrap:wrap}
+
+/* ---------- Calendario v4: más contraste en ordenador y vista Mes en móvil ---------- */
+html[data-sc] .os-cal-main{background:#FFFFFF!important;border:1px solid #D9CFBE!important;box-shadow:0 1px 2px rgba(59,53,32,.06),0 14px 30px -18px rgba(59,53,32,.35)!important}
+html[data-sc] .os-cal-main .os-grid{border-top:1px solid #D9CFBE!important;border-left:1px solid #D9CFBE!important}
+html[data-sc] .os-cal-main .os-calendar-weekday{background:#EDE8DC!important;color:#5E4630!important;border-right:1px solid #D9CFBE!important;border-bottom:1px solid #D9CFBE!important}
+html[data-sc] .os-cal-main .os-day{border-right:1px solid #D9CFBE!important;border-bottom:1px solid #D9CFBE!important;background:#FFFFFF!important}
+html[data-sc] .os-cal-main .os-day.past{background:#F6F2EC!important}
+html[data-sc] .os-cal-main .os-day.empty{background:#EFEAE1!important}
+html[data-sc] .os-cal-main .os-day.today{background:#F7EADF!important;box-shadow:inset 0 0 0 2px #9E7250!important}
+/* Talleres como bloques de color sólido */
+html[data-sc] .os-cal-main .os-event{border:0!important;border-left:4px solid #9E7250!important;background:#F1E4D9!important;color:#3B3520!important}
+html[data-sc] .os-cal-main .os-event .os-event-occupancy{color:#6E4527!important}
+html[data-sc] .os-cal-main .os-event .os-event-bar{background:rgba(59,53,32,.12)}
+html[data-sc] .os-cal-main .os-event.full{background:#3B3520!important;border-left-color:#C99572!important;color:#F2F0EF!important}
+html[data-sc] .os-cal-main .os-event.full .os-event-occupancy{color:#EDE8DC!important}
+html[data-sc] .os-cal-main .os-event.full .os-event-bar{background:rgba(242,240,239,.2)}
+html[data-sc] .os-cal-main .os-event.full .os-event-bar i{background:#C99572}
+html[data-sc] .os-cal-main .os-event.completed{background:#E9E3D7!important;border-left-color:#A89D88!important;color:#5F584B!important}
+html[data-sc] .os-cal-main .os-event.completed .os-event-occupancy{color:#6B6455!important}
+html[data-sc] .os-cal-main .os-event.private{background:#E3E7DC!important;border-left-color:#656E5A!important}
+html[data-sc] .os-cal-main .os-event.private .os-event-bar i{background:#656E5A}
+html[data-sc] .os-cal-legend i.upcoming{background:#9E7250}
+html[data-sc] .os-cal-legend i.full{background:#3B3520}
+html[data-sc] .os-cal-legend i.completed{background:#A89D88}
+html[data-sc] .os-cal-legend i.private{background:#656E5A;height:5px;width:14px;border-radius:9px}
+/* Semana con el mismo contraste */
+html[data-sc] .os-week-col{background:#F6F2EC;border-color:#D9CFBE}
+html[data-sc] .os-week-card{border-left:4px solid #9E7250}
+html[data-sc] .os-week-card.full{border-left-color:#3B3520}
+html[data-sc] .os-week-card.completed{border-left-color:#A89D88;background:#EFEAE1!important}
+html[data-sc] .os-week-card.private{border-left-color:#656E5A;background:#E9ECE4!important}
+
+/* Móvil: selector Agenda / Mes y mes compacto */
+html[data-sc] .os-mtabs{display:flex;gap:4px;padding:4px;background:var(--linen);border-radius:14px}
+html[data-sc] .os-mtabs button{flex:1;min-height:42px;border:0;border-radius:10px;background:transparent;color:var(--ink);font:300 14px var(--sans)}
+html[data-sc] .os-mtabs button.active{background:var(--clay);color:#fff;font-weight:400}
+html[data-sc] .os-mmonth{background:#FFFFFF;border:1px solid #D9CFBE;border-radius:18px;padding:12px;box-shadow:var(--card-shadow)}
+html[data-sc] .os-mmonth-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+html[data-sc] .os-mmonth-head strong{font:400 21px var(--serif);text-transform:none}
+html[data-sc] .os-mmonth-head strong::first-letter{text-transform:uppercase}
+html[data-sc] .os-mmonth-head .os-btn{min-height:40px!important;min-width:40px;flex:0 0 auto!important;padding:0 12px!important}
+html[data-sc] .os-mmonth-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+html[data-sc] .os-mmonth-wd{text-align:center;font:400 10.5px var(--sans);color:var(--brown);padding:2px 0 6px}
+html[data-sc] .os-mmonth-day{height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;border-radius:12px;background:transparent;color:var(--ink);font-family:var(--sans)}
+html[data-sc] .os-mmonth-day b{font:400 14px var(--sans)}
+html[data-sc] .os-mmonth-day.past b{color:#A39C8E}
+html[data-sc] .os-mmonth-day.today b{color:var(--clay);font-weight:500}
+html[data-sc] .os-mmonth-day.sel{background:var(--clay)}
+html[data-sc] .os-mmonth-day.sel b{color:#fff}
+html[data-sc] .os-mmonth-dots{display:flex;gap:2px;height:5px}
+html[data-sc] .os-mmonth-dots i{width:5px;height:5px;border-radius:50%;background:#9E7250}
+html[data-sc] .os-mmonth-dots i.full{background:#3B3520}
+html[data-sc] .os-mmonth-dots i.completed{background:#C5BDA8}
+html[data-sc] .os-mmonth-dots i.private{background:#656E5A}
+html[data-sc] .os-mmonth-day.sel .os-mmonth-dots i{background:#fff}
+html[data-sc] .os-cal-main .os-event.full .os-event-time{color:#F2F0EF!important}
