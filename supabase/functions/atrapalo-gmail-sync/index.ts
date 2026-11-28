@@ -160,6 +160,37 @@ Deno.serve(async (req) => {
       if (unparsed.length) console.error("atrapalo-gmail-sync unparsed", JSON.stringify(unparsed));
       return json({ ok: true, new_emails: ids.length, unparsed, result });
     }
+    if (body.mode === "cowlendar_acquisition") {
+      // Correos de Cowlendar con la respuesta «¿Cómo nos has conocido?» -> captación de reservas antiguas.
+      const MONTHS: Record<string, number> = { enero: 1, febrero: 2, marzo: 3, abril: 4, mayo: 5, junio: 6, julio: 7, agosto: 8, septiembre: 9, octubre: 10, noviembre: 11, diciembre: 12 };
+      const ids: string[] = [];
+      let page: string | undefined;
+      do {
+        const l = await gmail(token, "messages?maxResults=100&q=" + encodeURIComponent("from:no-reply@emails.cowlendar.com \"nos has conocido\"") + (page ? "&pageToken=" + page : ""));
+        for (const x of l.messages ?? []) ids.push(x.id);
+        page = l.nextPageToken;
+      } while (page && ids.length < 800);
+      const items = [];
+      let unparsed = 0;
+      for (const id of ids) {
+        const m = await gmail(token, "messages/" + id + "?format=full");
+        const lines = textOf(m.payload).split("\n").map((l) => l.trim()).filter(Boolean);
+        const after = (label: string) => { const i = lines.findIndex((l) => l.replace(/[¿?]/g, "").toLowerCase() === label); return i >= 0 ? lines[i + 1] : null; };
+        const when = lines.join(" ").match(/(\d{1,2}) de ([a-záéíóú]+) de (\d{4}), (\d{1,2}):(\d{2})/i);
+        const answer = after("cómo nos has conocido");
+        if (!when || !MONTHS[when[2].toLowerCase()] || !answer) { unparsed++; continue; }
+        items.push({ message_id: id, email: after("correo electrónico"), name: after("nombre"), answer,
+          starts_at: madridToUtc(+when[3], MONTHS[when[2].toLowerCase()], +when[1], +when[4], +when[5]) });
+      }
+      if ((body as { dry?: boolean }).dry) return json({ ok: true, items });
+      const url = Deno.env.get("SUPABASE_URL")!, key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+      const r = await fetch(url + "/rest/v1/rpc/os_import_cowlendar_acquisition_emails", {
+        method: "POST", headers: { apikey: key, authorization: "Bearer " + key, "content-type": "application/json" },
+        body: JSON.stringify({ p_items: items }),
+      });
+      if (!r.ok) throw new Error("acq_http_" + r.status + ": " + (await r.text()).slice(0, 200));
+      return json({ ok: true, emails: ids.length, parsed: items.length, unparsed, result: (await r.json())[0] });
+    }
     if (body.mode === "compare") {
       // 1. Leer todos los correos de reserva (paginado) y quedarse con el más reciente por localizador.
       const ids: string[] = [];
