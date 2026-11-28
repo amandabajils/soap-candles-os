@@ -17,6 +17,17 @@ create policy os_session_discrepancies_admin on public.os_session_discrepancies
 grant select, insert, update, delete on public.os_session_discrepancies to authenticated;
 grant all on public.os_session_discrepancies to service_role;
 
+-- Resultado por taller de Finanzas, solo para administración (la vista de origen usa tablas de configuración privadas).
+create or replace function public.os_session_results_admin()
+returns table (session_id uuid, revenue_net_estimate numeric, contribution_before_fees_and_overhead numeric)
+language sql stable security definer set search_path = '' as $$
+  select r.session_id, r.revenue_net_estimate, r.contribution_before_fees_and_overhead
+  from public.os_finance_completed_session_results r
+  where (select private.is_admin())
+$$;
+revoke all on function public.os_session_results_admin() from public, anon;
+grant execute on function public.os_session_results_admin() to authenticated, service_role;
+
 create or replace view public.os_workshop_overview with (security_invoker = true) as
 with res as (
   select r.session_id,
@@ -77,7 +88,7 @@ left join public.os_session_wine_usage w on w.session_id = s.id
 left join lateral (select x.wine_bottles from public.session_reports x where x.session_id = s.id order by x.submitted_at desc nulls last limit 1) sr on true
 left join shop_money on shop_money.session_id = s.id
 left join atr_money on atr_money.session_id = s.id
-left join public.os_finance_completed_session_results fr on fr.session_id = s.id;
+left join public.os_session_results_admin() fr on fr.session_id = s.id;
 
 revoke all on public.os_workshop_overview from anon;
 grant select on public.os_workshop_overview to authenticated, service_role;
