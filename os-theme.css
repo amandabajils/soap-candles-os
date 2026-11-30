@@ -481,3 +481,50 @@ html[data-sc] details.os-manage>summary::after{content:"Ver ▾";font:300 12.5px
 html[data-sc] details.os-manage[open]>summary::after{content:"Ocultar ▴"}
 html[data-sc] details.os-manage[open]{padding-bottom:14px}
 html[data-sc] details.os-manage .os-card{box-shadow:none!important}
+
+/* ---------- Talleres v2 ---------- */
+html[data-sc] .os-ws-pending{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 16px;margin-bottom:16px;border-radius:16px;background:var(--clay-soft);border:1px solid #E5CDB8}
+html[data-sc] .os-ws-pending>i{width:8px;height:8px;border-radius:50%;background:var(--clay)}
+html[data-sc] .os-ws-pending>span{flex:1;min-width:220px;font-size:13.5px}
+html[data-sc] .os-ws-pending strong{font-weight:400}
+html[data-sc] .os-ws-pending>div{display:flex;gap:8px;flex-wrap:wrap}
+html[data-sc] .os-ws-pending .os-btn.alt{border-color:#C5A080!important;min-height:34px}
+html[data-sc] .os-ws-metrics>.os-card.os-ws-dark{background:var(--ink)!important;border-color:var(--ink)!important}
+html[data-sc] .os-ws-metrics>.os-card.os-ws-dark *{color:var(--cream)!important}
+html[data-sc] .os-ws-metrics>.os-card.os-ws-dark span:first-child,html[data-sc] .os-ws-metrics>.os-card.os-ws-dark .os-muted{color:var(--sand)!important}
+html[data-sc] .os-ws-metrics>.os-card:nth-child(5){background:var(--paper)!important}
+html[data-sc] .os-ws-minor{display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px;margin:2px 0 18px;font-size:12.5px;color:var(--muted)}
+html[data-sc] .os-ws-minor b{font-weight:400;color:var(--ink);margin-left:4px}
+html[data-sc] .os-ws-minor b.warn{color:var(--clay)}
+html[data-sc] .os-ws-minor select{margin-left:auto;min-height:34px!important;width:auto!important;min-width:0!important;flex:0 0 auto!important}
+html[data-sc] .os-ws-tabsrow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+html[data-sc] .os-ws-noinstr{font-size:12.5px;color:var(--clay)}
+html[data-sc] .os-ws-week{display:flex;flex-direction:column;gap:8px;margin-bottom:18px}
+html[data-sc] .os-ws-weektitle{font:400 10.5px var(--sans);letter-spacing:.16em;color:var(--brown)}
+html[data-sc] .os-ws-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+html[data-sc] .os-ws-card{background:#FFFFFF;border:1px solid var(--line);border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;box-shadow:var(--card-shadow)}
+html[data-sc] .os-ws-card-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+html[data-sc] .os-ws-date{font:400 19px var(--serif);text-transform:capitalize}
+html[data-sc] .os-ws-tag{font:400 11.5px var(--sans);padding:3px 9px;border-radius:99px;background:var(--linen);color:var(--muted);white-space:nowrap}
+html[data-sc] .os-ws-tag.low{background:var(--clay-soft);color:#7A4F2E}
+html[data-sc] .os-ws-tag.full{background:var(--ink);color:var(--cream)}
+html[data-sc] .os-ws-tag.over{background:#A8432F;color:#fff}
+html[data-sc] .os-ws-occ{display:flex;align-items:center;gap:10px}
+html[data-sc] .os-ws-occ .os-ws-bar{flex:1;margin:0}
+html[data-sc] .os-ws-occ b{font:400 13px var(--sans)}
+html[data-sc] .os-ws-chans{font-size:12px;color:var(--muted)}
+html[data-sc] .os-ws-instr{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+html[data-sc] .os-ws-person{font:400 12px var(--sans);padding:4px 10px;border-radius:99px;background:var(--sage-soft);color:#4B5341}
+html[data-sc] .os-ws-assign{min-height:30px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:#FFFFFF;color:var(--ink);font:400 12px var(--sans);cursor:pointer}
+html[data-sc] .os-ws-assign.empty{border:1px dashed var(--clay);color:var(--clay)}
+html[data-sc] .os-ws-actions{display:flex;gap:8px;border-top:1px solid var(--linen);padding-top:10px}
+html[data-sc] .os-ws-actions .os-btn{flex:1;min-height:34px!important;font-size:12px!important;justify-content:center}
+html[data-sc] .os-assign-list{display:flex;flex-direction:column;gap:2px}
+html[data-sc] .os-assign-item{display:flex;align-items:center;gap:12px;padding:10px 8px;border-radius:10px;font-size:15px;cursor:pointer}
+html[data-sc] .os-assign-item:hover{background:#FAF7F2}
+html[data-sc] .os-assign-item input{width:20px;height:20px;min-height:0!important;accent-color:#9E7250}
+@media (max-width:750px){
+  html[data-sc] .os-ws-cards{grid-template-columns:1fr}
+  html[data-sc] .os-ws-minor select{margin-left:0}
+  html[data-sc] .os-ws-pending .os-btn.alt{flex:1 1 140px}
+}
