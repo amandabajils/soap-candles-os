@@ -608,3 +608,27 @@ html[data-sc] .os-fin-trend{display:grid;grid-template-columns:220px 1fr;gap:24p
 html[data-sc] .os-fin-trend h2{margin:0;font:400 20px var(--serif)}
 html[data-sc] .os-fin-month{grid-template-columns:90px 1fr 170px}html[data-sc] .os-fin-month>span:first-child{text-transform:capitalize}
 @media (max-width:750px){html[data-sc] .os-fin-trend{grid-template-columns:1fr;gap:10px}html[data-sc] .os-fin-month{grid-template-columns:76px 1fr 120px}}
+html[data-sc] .os-fin-big{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+html[data-sc] .os-fin-big>.os-card{display:flex;flex-direction:column;gap:4px}
+html[data-sc] .os-fin-big strong{font:400 40px var(--serif)}
+html[data-sc] .os-fin-big>.os-card.os-cp-dark{background:var(--ink)!important;border-color:var(--ink)!important}
+html[data-sc] .os-fin-big>.os-card.os-cp-dark *{color:var(--cream)!important}
+html[data-sc] .os-fin-big>.os-card.os-cp-dark .os-muted{color:var(--sand)!important}
+html[data-sc] .os-fin-split{margin-bottom:14px}
+html[data-sc] .os-fin-grid{display:grid;grid-template-columns:200px 1fr 1fr 120px;font-size:13.5px}
+html[data-sc] .os-fin-grid>*{padding:9px 0;border-top:1px solid var(--linen)}
+html[data-sc] .os-fin-grid>*:nth-child(-n+4){border-top:0;font-size:12px}
+html[data-sc] .os-fin-grid>*:nth-child(4n){text-align:right}
+html[data-sc] .os-fin-grid b{font-weight:400}
+html[data-sc] .os-fin-grid .os-fin-tot{border-top:1px solid var(--sand)}
+html[data-sc] .os-fin-adv small{color:var(--brown)}
+html[data-sc] .os-fin-chk{display:grid;grid-template-columns:1fr auto;gap:3px 12px;padding:9px 0;border-top:1px solid var(--linen);font-size:13px}
+html[data-sc] .os-fin-chk b{font-weight:400}
+html[data-sc] .os-fin-chk>span{font-size:12px}
+html[data-sc] .os-fin-chk>span:last-child{text-align:right}
+html[data-sc] .os-fin-st{font:400 11.5px var(--sans)!important;padding:3px 9px;border-radius:99px;height:max-content}
+html[data-sc] .os-fin-st.ok{background:#E5E8DF;color:#4B5341}
+html[data-sc] .os-fin-st.warn{background:#F1E4D9;color:#7A4F2E}
+html[data-sc] .os-cp-two .os-fin-trend{display:block;margin:0}
+html[data-sc] .os-cp-two .os-fin-trend>div:first-child{margin-bottom:10px}
+@media (max-width:750px){html[data-sc] .os-fin-big{grid-template-columns:1fr}html[data-sc] .os-fin-grid{grid-template-columns:100px 1fr 1fr 80px;font-size:12px}}

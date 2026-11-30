@@ -340,7 +340,7 @@ function finResumen(){
   '<p class="os-muted" style="font-size:12px;margin:10px 0 0">Gestión y contabilidad usan criterios y fechas distintos: no se suman.</p></div>';
  return h+'<div class="os-cp-two os-fin-two">'+wsCard+hd+'</div>'}
 function finVentas(){
- const month=state.financeMonth||madridMonth(),basis=state.ventasBasis||"compra",eur=v=>Number(v||0).toLocaleString("es-ES",{style:"currency",currency:"EUR"});
+ const month=state.financeMonth||madridMonth(),basis="compra",eur=v=>Number(v||0).toLocaleString("es-ES",{style:"currency",currency:"EUR"});
  const prevM=(()=>{const [y,m]=month.split("-").map(Number);const d=new Date(y,m-2,1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")})();
  const ses=new Map(state.sessions.map(x=>[x.id,x])),wk=new Map((state.workshops||[]).map(w=>[w.session_id,w]));
  const mOf=r=>basis==="taller"?(ses.get(r.session_id)?new Date(ses.get(r.session_id).starts_at).toLocaleDateString("sv-SE",{timeZone:"Europe/Madrid"}).slice(0,7):""):comprasDay(r).slice(0,7);
@@ -351,9 +351,33 @@ function finVentas(){
  const tot=l=>l.reduce((n,r)=>n+(net(r)||0),0),seats=l=>l.reduce((n,r)=>n+Number(r.seats||0),0);
  const sold=tot(open),st=seats(open),prev=of(prevM).filter(r=>!isPriv(r)),ps=tot(prev);const delta=ps?Math.round((sold-ps)*100/ps):null;
  const noAmt=cur.filter(r=>net(r)==null);
- let h='<div class="os-fin-ventas-top"><div class="os-cp-period">'+[["compra","Por fecha de compra"],["taller","Por fecha del taller"]].map(([k,v])=>'<button type="button" class="'+(basis===k?"on":"")+'" data-key="vbasis:'+k+'">'+v+'</button>').join("")+'</div><span class="os-muted">'+(basis==="compra"?"Lo vendido en el mes, sea cual sea la fecha del taller":"Lo vendido para talleres celebrados en el mes")+'</span></div>';
+ const sm=r=>ses.get(r.session_id)?new Date(ses.get(r.session_id).starts_at).toLocaleDateString("sv-SE",{timeZone:"Europe/Madrid"}).slice(0,7):"";
+ const pub=state.reservations.filter(r=>r.status==="confirmed"&&!isPriv(r));
+ const A=pub.filter(r=>comprasDay(r).slice(0,7)===month&&sm(r)===month),B=pub.filter(r=>comprasDay(r).slice(0,7)===month&&sm(r)>month),C=pub.filter(r=>comprasDay(r).slice(0,7)<month&&sm(r)===month),Dd=pub.filter(r=>comprasDay(r).slice(0,7)===month&&sm(r)&&sm(r)<month);
+ const corr=tot(A)+tot(C),corrSeats=seats(A)+seats(C);
+ const afterFees=(state.workshops||[]).filter(w=>w.event_kind!=="private"&&new Date(w.starts_at).toLocaleDateString("sv-SE",{timeZone:"Europe/Madrid"}).slice(0,7)===month).reduce((n,w)=>n+Number(w.billed_net||0),0);
+ const cell=l=>eur(tot(l))+' <span class="os-muted">· '+seats(l)+' pl.</span>';
+ let h='<div class="os-fin-big"><div class="os-card os-cp-dark"><span class="os-muted">Vendido en el mes</span><strong>'+eur(sold)+'</strong><span class="os-muted">sin IVA · antes de comisiones · '+st+' plazas · '+open.length+' compras · '+(delta==null?'sin mes anterior':(delta>=0?'↑ ':'↓ ')+Math.abs(delta)+' % frente al mes anterior')+'</span></div>'+
+  '<div class="os-card"><span class="os-muted">Corresponde al mes</span><strong>'+eur(corr)+'</strong><span class="os-muted">sin IVA · antes de comisiones · '+corrSeats+' plazas de talleres celebrados'+(afterFees?' · después de comisiones: '+eur(afterFees):'')+'</span></div></div>';
+ h+='<div class="os-card os-fin-split"><div class="os-cp-head"><h2>Cómo se reparte</h2><span class="os-muted">talleres abiertos · sin IVA</span></div><div class="os-fin-grid"><span></span><span class="os-muted">Para talleres del mes</span><span class="os-muted">Para meses siguientes</span><span class="os-muted">Total</span>'+
+  '<span>Vendido en el mes</span><span>'+cell(A)+'</span><span class="os-fin-adv">'+cell(B)+(B.length?'<br><small>cobrado por adelantado</small>':'')+'</span><b>'+eur(tot(A)+tot(B)+tot(Dd))+'</b>'+
+  '<span>Vendido antes</span><span>'+cell(C)+'</span><span class="os-muted">—</span><span></span>'+
+  '<b class="os-fin-tot">Corresponde al mes</b><b class="os-fin-tot">'+eur(corr)+' <span class="os-muted">· '+corrSeats+' pl.</span></b><span class="os-fin-tot"></span><span class="os-fin-tot"></span></div>'+(Dd.length?'<p class="os-muted" style="font-size:12px;margin:8px 0 0">Incluye '+Dd.length+' venta(s) registradas este mes para talleres ya pasados ('+eur(tot(Dd))+').</p>':'')+'</div>';
+ // comprobación
+ const shopOS=open.filter(r=>r.source==="shopify").reduce((n,r)=>n+(comprasPaid(r)||0),0);
+ const shopSrc=(state.shopifyOrderRegistry||[]).filter(o=>o.order_kind==="workshop"&&o.financial_status!=="REFUNDED"&&String(o.order_created_at?new Date(o.order_created_at).toLocaleDateString("sv-SE",{timeZone:"Europe/Madrid"}):"").slice(0,7)===month).reduce((n,o)=>n+Number(o.gross_amount||0),0);
+ const atrOS=open.filter(r=>r.source==="atrapalo").reduce((n,r)=>n+(comprasPaid(r)||0),0);
+ const atrSet=((state.financeCashData||{}).settlements||[]).filter(x=>x.platform==="atrapalo"&&String(x.sales_period||x.activity_period||"").slice(0,7)===month);
+ const atrSrc=atrSet.reduce((n,x)=>n+Number(x.gross_amount||0),0);
+ const pnl=(state.holdedPnl||[]).find(x=>String(x.period).slice(0,7)===month);const allNet=sold+tot(priv);
+ const ok='<span class="os-fin-st ok">Cuadra</span>',wr=t=>'<span class="os-fin-st warn">'+t+'</span>';
+ const row=(src,st,why,os,fu)=>'<div class="os-fin-chk"><b>'+src+'</b>'+st+'<span class="os-muted">'+why+'</span><span class="os-muted">OS '+eur(os)+' · fuente '+(fu==null?'—':eur(fu))+'</span></div>';
+ const chk='<div class="os-card"><div class="os-cp-head"><h2>Comprobación</h2><span class="os-muted">vendido en el mes frente a cada fuente</span></div>'+
+  row("Shopify · pedidos de talleres",Math.abs(shopOS-shopSrc)<1?ok:wr("Diferencia "+eur(shopOS-shopSrc)),"Con IVA. Pedidos pagados del mes, reembolsos descontados.",shopOS,shopSrc)+
+  row("Atrápalo · liquidaciones",!atrSet.length?wr("Pendiente de liquidación"):Math.abs(atrOS-atrSrc)<1?ok:wr("Diferencia "+eur(atrOS-atrSrc)),!atrSet.length?"Atrápalo liquida a mes vencido; se comprobará cuando llegue.":"Con IVA, importe bruto de la liquidación.",atrOS,atrSet.length?atrSrc:null)+
+  row("Holded · ingresos del mes",!pnl?wr("Sin datos"):Math.abs(allNet-Number(pnl.revenue))<1?ok:wr("Diferencia "+eur(Number(pnl.revenue)-allNet)),"Sin IVA. Holded va por fecha de factura e incluye eventos y otros ingresos facturados; revisa la diferencia.",allNet,pnl?Number(pnl.revenue):null)+'</div>';
  h+='<div class="os-metrics os-cp-metrics">'+
-  '<div class="os-card os-cp-dark"><span class="os-muted">Vendido sin IVA</span><strong>'+eur(sold)+'</strong><span class="os-muted">'+(delta==null?'sin mes anterior para comparar':(delta>=0?'↑ ':'↓ ')+Math.abs(delta)+' % frente al mes anterior')+'</span></div>'+
+  '<div class="os-card"><span class="os-muted">Ventas de Shopify</span><strong>'+eur(open.filter(r=>r.source==="shopify").reduce((n,r)=>n+(net(r)||0),0))+'</strong><span class="os-muted">sin IVA · '+open.filter(r=>r.source==="shopify").length+' compras</span></div>'+
   '<div class="os-card"><span class="os-muted">Plazas vendidas</span><strong>'+st+'</strong><span class="os-muted">talleres abiertos</span></div>'+
   '<div class="os-card"><span class="os-muted">Compras</span><strong>'+open.length+'</strong><span class="os-muted">'+(open.length?(st/open.length).toLocaleString("es-ES",{maximumFractionDigits:1}):"—")+' plazas por compra</span></div>'+
   '<div class="os-card"><span class="os-muted">Precio medio por plaza</span><strong>'+(st?eur(sold/st):"—")+'</strong><span class="os-muted">sin IVA</span></div></div>';
@@ -366,7 +390,7 @@ function finVentas(){
  const months=[];{const [y,m]=month.split("-").map(Number);for(let i=5;i>=0;i--){const d=new Date(y,m-1-i,1);const k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");if(k<"2026-10")continue;const l=of(k).filter(r=>!isPriv(r));months.push({k,v:tot(l),s:seats(l)})}}
  const mm=Math.max(1,...months.map(x=>x.v));
  const trend='<div class="os-card os-fin-trend"><div><h2>Mes a mes</h2><span class="os-muted">vendido sin IVA · talleres abiertos</span></div><div>'+months.map(x=>'<div class="os-cp-acq os-fin-cat os-fin-month"><span>'+esc(new Date(x.k+"-15").toLocaleDateString("es-ES",{month:"long"}))+'</span><span class="os-cp-track"><i style="width:'+Math.round(x.v*100/mm)+'%"'+(x.k===month?'':' class="na"')+'></i></span><span>'+eur(x.v)+' · '+x.s+' pl.</span></div>').join("")+'</div></div>';
- h+='<div class="os-cp-two">'+chCard+acCard+'</div>'+trend;
+ h+='<div class="os-cp-two">'+chk+chCard+'</div><div class="os-cp-two">'+acCard+trend+'</div>';
  if(noAmt.length)h+='<p class="os-muted" style="font-size:12px">'+noAmt.length+(noAmt.length===1?' venta sin importe registrado: ':' ventas sin importe registrado: ')+esc(noAmt.slice(0,4).map(r=>r.booking_name).join(", "))+'. Las comisiones de plataforma se descuentan en el Resumen.</p>';
  return h}
 function financeClosePanel(month){
