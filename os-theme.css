@@ -597,3 +597,14 @@ html[data-sc] .os-bar input#finance-month{min-height:40px;width:auto}
 html[data-sc] .os-cp-metrics{grid-template-columns:repeat(4,minmax(0,1fr))!important}
 html[data-sc] .os-bar .os-actions:has(#finance-month){flex-direction:row;flex-wrap:nowrap;align-items:center}
 @media (max-width:750px){html[data-sc] .os-cp-metrics{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+
+/* ---------- Finanzas · Ventas ---------- */
+html[data-sc] .os-fin-ventas-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:4px}
+html[data-sc] .os-fin-ventas-top .os-cp-period{margin:0}
+html[data-sc] .os-fin-ventas-top>span{font-size:12px}
+html[data-sc] .os-fin-priv{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-top:10px;padding:10px 12px;border-radius:12px;background:#F4F1EA;font-size:13px}
+html[data-sc] .os-fin-priv b,html[data-sc] .os-cp-acq small{font-weight:400}
+html[data-sc] .os-fin-trend{display:grid;grid-template-columns:220px 1fr;gap:24px;align-items:center;margin-bottom:14px}
+html[data-sc] .os-fin-trend h2{margin:0;font:400 20px var(--serif)}
+html[data-sc] .os-fin-month{grid-template-columns:90px 1fr 170px}html[data-sc] .os-fin-month>span:first-child{text-transform:capitalize}
+@media (max-width:750px){html[data-sc] .os-fin-trend{grid-template-columns:1fr;gap:10px}html[data-sc] .os-fin-month{grid-template-columns:76px 1fr 120px}}
