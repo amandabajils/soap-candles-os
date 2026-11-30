@@ -390,8 +390,8 @@ function financeExecutiveCards(month){
 
 function financePage(){
  const tab=(state.financeTab==="sales"||state.financeTab==="shopify")?"reconcile":state.financeTab||"overview";
- const sections=[["overview","Resumen"],["expenses","Gastos"],["cash","Banco y cobros"],["events","Eventos privados"]];
- const nav='<div class="marketing-tabs os-fin-tabs">'+sections.map(([id,t])=>'<button type="button" class="'+(tab===id||(id==="cash"&&tab==="reconcile")?"active":"")+'" data-key="fint:'+id+'">'+t+'</button>').join("")+'</div>'+(tab==="cash"||tab==="reconcile"?'<div class="os-cp-period">'+[["cash","Banco"],["reconcile","Conciliación"]].map(([k,v])=>'<button type="button" class="'+(tab===k?"on":"")+'" data-key="fint:'+k+'">'+v+'</button>').join("")+'</div>':'');
+ const sections=[["overview","Resumen"],["income","Ventas"],["expenses","Gastos"],["result","Resultado"],["workshops","Talleres"],["cash","Caja"],["reconcile","Conciliación"],["events","Eventos privados"],["decisions","Calculadoras"]];
+ const nav='<div class="marketing-tabs os-fin-tabs">'+sections.map(([id,t])=>'<button type="button" class="'+(tab===id||false?"active":"")+'" data-key="fint:'+id+'">'+t+'</button>').join("")+'</div>'+(false?'<div class="os-cp-period">'+[["cash","Banco"],["reconcile","Conciliación"]].map(([k,v])=>'<button type="button" class="'+(tab===k?"on":"")+'" data-key="fint:'+k+'">'+v+'</button>').join("")+'</div>':'');
 
  const orders=state.shopifyOrders||[],orderCounts={};for(const o of orders)orderCounts[o.link_status]=(orderCounts[o.link_status]||0)+1;
  const rows=state.reservations||[],fs=state.financials||[],sessions=state.sessions||[],fin=new Map(fs.map(f=>[f.reservation_id,f]));
@@ -711,7 +711,7 @@ function financePage(){
  if(tab==="result")body+=financeClosePanel(state.financeMonth||madridMonth());
  if(tab==="cash")body+=financeInstructorPayables(state.financeMonth||madridMonth());
  if(tab==="income"||tab==="reconcile")body+=financeCoveragePanel(state.financeMonth||madridMonth());
- return label("Finanzas","Gestión de talleres y contabilidad, por separado",'<input id="finance-month" type="month" value="'+esc(state.financeMonth||madridMonth())+'" min="2026-01" max="2030-12">'+btn("Calculadoras","fint:decisions","alt"))+
+ return label("Finanzas","Gestión de talleres y contabilidad, por separado",'<input id="finance-month" type="month" value="'+esc(state.financeMonth||madridMonth())+'" min="2026-01" max="2030-12">')+
  '<style>.os-finance{--fin-brown:#816143;--fin-green:#656E5A}.os-finance .os-card{background:#fff}.os-finance .os-card h3{font-family:"EB Garamond",Georgia,serif}.os-finance .os-metrics{grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:12px}.os-finance .fin-hero,.os-finance .cashnew .cashhero{background:var(--fin-green)}.os-finance .fin-dash .fin-eyebrow{letter-spacing:.07em}.os-finance input[type=month]{max-width:100%}</style><div class="os-finance">'+
  (state.mode==="demo"?'<div class="os-banner">Modo demostración · los datos no representan la actividad real.</div>':"")+nav+body+"</div>";
 }
