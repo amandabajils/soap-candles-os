@@ -632,3 +632,5 @@ html[data-sc] .os-fin-st.warn{background:#F1E4D9;color:#7A4F2E}
 html[data-sc] .os-cp-two .os-fin-trend{display:block;margin:0}
 html[data-sc] .os-cp-two .os-fin-trend>div:first-child{margin-bottom:10px}
 @media (max-width:750px){html[data-sc] .os-fin-big{grid-template-columns:1fr}html[data-sc] .os-fin-grid{grid-template-columns:100px 1fr 1fr 80px;font-size:12px}}
+html[data-sc] .os-fin-sub{padding-left:14px;border-top:1px dashed var(--linen)}
+html[data-sc] .os-fin-sub b{font-size:12.5px}
