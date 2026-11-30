@@ -374,7 +374,7 @@ function finVentas(){
  const row=(src,st,why,os,fu)=>'<div class="os-fin-chk"><b>'+src+'</b>'+st+'<span class="os-muted">'+why+'</span><span class="os-muted">OS '+eur(os)+' · fuente '+(fu==null?'—':eur(fu))+'</span></div>';
  const chk='<div class="os-card"><div class="os-cp-head"><h2>Comprobación</h2><span class="os-muted">vendido en el mes frente a cada fuente</span></div>'+
   row("Shopify · pedidos de talleres",Math.abs(shopOS-shopSrc)<1?ok:wr("Diferencia "+eur(shopOS-shopSrc)),"Con IVA. Pedidos pagados del mes, reembolsos descontados.",shopOS,shopSrc)+
-  row("Atrápalo · liquidaciones",!atrSet.length?wr("Pendiente de liquidación"):Math.abs(atrOS-atrSrc)<1?ok:wr("Diferencia "+eur(atrOS-atrSrc)),!atrSet.length?"Atrápalo liquida a mes vencido; se comprobará cuando llegue.":"Con IVA, importe bruto de la liquidación.",atrOS,atrSet.length?atrSrc:null)+
+  finAtrCheck(month,prevM,{eur,ok,wr})+
   finHoldedChecks(month,prevM,{open,priv,tot,net,pnl,eur,row,ok,wr})+'</div>';
  h+='<div class="os-metrics os-cp-metrics">'+
   '<div class="os-card"><span class="os-muted">Ventas de Shopify</span><strong>'+eur(open.filter(r=>r.source==="shopify").reduce((n,r)=>n+(net(r)||0),0))+'</strong><span class="os-muted">sin IVA · '+open.filter(r=>r.source==="shopify").length+' compras</span></div>'+
@@ -393,8 +393,45 @@ function finVentas(){
  h+='<div class="os-cp-two">'+chk+chCard+'</div><div class="os-cp-two">'+acCard+trend+'</div>';
  if(noAmt.length)h+='<p class="os-muted" style="font-size:12px">'+noAmt.length+(noAmt.length===1?' venta sin importe registrado: ':' ventas sin importe registrado: ')+esc(noAmt.slice(0,4).map(r=>r.booking_name).join(", "))+'. Las comisiones de plataforma se descuentan en el Resumen.</p>';
  return h}
+function finAtrCheck(month,prevM,c){
+ const mOf=v=>v?new Date(v).toLocaleDateString("sv-SE",{timeZone:"Europe/Madrid"}).slice(0,7):"";
+ const led=(state.finAtrLedger||[]).filter(x=>!["refunded","cancelled"].includes(x.booking_status));
+ const st=(state.finStatements||[]).find(x=>x.provider==="atrapalo"&&String(x.period).slice(0,7)===prevM);
+ const bk=led.filter(x=>mOf(x.original_session_at)===prevM);const seats=bk.reduce((n,x)=>n+Number(x.seats||0),0),gross=bk.reduce((n,x)=>n+Number(x.gross_amount||0),0);
+ const moved=bk.filter(x=>x.actual_session_at&&mOf(x.actual_session_at)!==prevM);
+ const cur=led.filter(x=>mOf(x.original_session_at)===month),curG=cur.reduce((n,x)=>n+Number(x.gross_amount||0),0);
+ const mName=m=>new Date(m+"-15").toLocaleDateString("es-ES",{month:"long"});
+ let state_,why;
+ if(!st){state_=c.wr("Sin liquidación");why="Atrápalo liquida por fecha original del taller, a mes vencido. No hay autoliquidación de "+mName(prevM)+" registrada.";}
+ else{state_=Math.abs(gross-Number(st.charges_gross))<1?c.ok:c.wr("Diferencia "+c.eur(Number(st.charges_gross)-gross));
+  why="Liquidación de los talleres de "+mName(prevM)+" (por fecha original): "+seats+" entradas en el OS"+(moved.length?", incluidas "+moved.length+" reservas trasladadas a otro mes ("+moved.map(x=>x.booking_name).join(", ")+")":"")+". Comisión "+c.eur(st.fee_total)+" · ingresado "+c.eur(st.payouts_total)+". Lo de "+mName(month)+" ("+c.eur(curG)+") se liquidará el mes que viene.";}
+ return '<div class="os-fin-chk"><b>Atrápalo · liquidación de '+mName(prevM)+'</b>'+state_+'<span class="os-muted">'+esc(why)+'</span><span class="os-muted">OS '+c.eur(gross)+' · Atrápalo '+(st?c.eur(st.charges_gross):'—')+'</span></div>';
+}
+function finNorm(v){return String(v||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")}
+function finMatchSub(title,res,monthLines,kind,c,sub,month){
+ const all=state.holdedIncome||[],amt=x=>Number(x.credit||0)-Number(x.debit||0);const used=new Set();const notes=[];let osIn=0;
+ const findLine=r=>{const words=finNorm(String(r.booking_name).split("·")[0]).split(/[^a-z]+/).filter(w=>w.length>3);const n=c.net(r)||0;
+  return all.find(x=>!used.has(x)&&words.some(w=>finNorm(x.description).includes(w)))||all.find(x=>!used.has(x)&&n>0&&Math.abs(amt(x)-n)<0.05&&!/stripe|atrapalo/.test(finNorm(x.description)))};
+ res.forEach(r=>{const n=c.net(r)||0;const l=findLine(r);const who=String(r.booking_name).split("·")[0].trim();
+  if(l){used.add(l);const lm=String(l.entry_date).slice(0,7);if(lm===month)osIn+=n;else notes.push(who+": cobrado el "+new Date(l.entry_date).toLocaleDateString("es-ES")+" (en Holded de ese mes)");}
+  else if(n>0)notes.push(who+": "+c.eur(n)+" sin ingreso localizado en Holded");});
+ // invoices/transfers this month not matched to a reservation
+ const ml=monthLines.filter(x=>!used.has(x)&&(kind!=="inv"||/^F/.test(String(x.doc_description||""))));
+ const extra=ml.reduce((n,x)=>n+amt(x),0);
+ if(kind==="inv"&&extra>0){const unmatchedRes=res.filter(r=>!notes.some(t=>t.startsWith(String(r.booking_name).split("·")[0].trim()))&&!used.size);}
+ // invoices of the month without name match: assign to events with amount equal
+ let holdedM=monthLines.filter(x=>used.has(x)).reduce((n,x)=>n+amt(x),0);
+ if(kind==="inv"){const evNoLine=res.filter(r=>!findLineUsed(r,used,all));const evSum=evNoLine.reduce((n,r)=>n+(c.net(r)||0),0);const inv=ml.reduce((n,x)=>n+amt(x),0);
+  if(Math.abs(evSum-inv)<1&&evSum>0){osIn+=evSum;holdedM+=inv;for(const r of evNoLine){const who=String(r.booking_name).split("·")[0].trim();const i=notes.findIndex(t=>t.startsWith(who));if(i>=0)notes.splice(i,1);notes.push(who+": facturado este mes ("+c.eur(inv)+")")}}
+  else if(inv>0)notes.push("Facturas del mes sin evento asociado: "+c.eur(inv));}
+ else{holdedM=monthLines.reduce((n,x)=>n+amt(x),0);ml.forEach(x=>notes.push(String(x.description).replace(/^TRFI?\.?\s*DE:\s*/i,"")+": "+c.eur(amt(x))+" recibido sin venta registrada en el OS"));}
+ const st=notes.some(t=>/sin |Facturas del mes/.test(t))?c.wr("Revisar"):c.ok;
+ return sub(title,st,notes.length?notes.join(" · "):"Todo localizado en Holded este mes.",osIn,holdedM);
+}
+function findLineUsed(r,used,all){const words=finNorm(String(r.booking_name).split("·")[0]).split(/[^a-z]+/).filter(w=>w.length>3);return all.some(x=>used.has(x)&&words.some(w=>finNorm(x.description).includes(w)))}
 function finHoldedChecks(month,prevM,c){
  if(state.mode!=="live"||!admin())return "";
+ if(state.finStatements===undefined){state.finStatements=null;Promise.all([db.from("os_finance_processor_monthly_statements").select("period,provider,charges_gross,fee_total,payouts_total,balance_open,balance_close").limit(200),db.from("atrapalo_booking_ledger").select("booking_name,seats,original_session_at,actual_session_at,booking_status,gross_amount").limit(2000)]).then(([a,b])=>{state.finStatements=a.error?[]:a.data||[];state.finAtrLedger=b.error?[]:b.data||[];render()})}
  if(state.holdedIncome===undefined){state.holdedIncome=null;db.rpc("os_holded_income_admin",{p_from:"2026-10-01"}).then(r=>{state.holdedIncome=r.error?[]:r.data||[];if(r.error)console.warn("Holded ingresos:",r.error.message);render()});}
  const lines=(state.holdedIncome||[]).filter(x=>String(x.entry_date).slice(0,7)===month);
  if(state.holdedIncome===null)return '<div class="os-fin-chk"><b>Holded · ingresos</b><span class="os-muted">cargando…</span></div>';
@@ -412,10 +449,16 @@ function finHoldedChecks(month,prevM,c){
  const head='<div class="os-fin-chk os-fin-chk-head"><b>Holded · ingresos del mes</b><span class="os-fin-st warn">por origen</span><span class="os-muted">Sin IVA. Holded apunta el ingreso cuando el dinero llega al banco, no cuando se vende.</span><span class="os-muted">total '+c.eur(total)+'</span></div>';
  const sub=(src,st,why,os,fu)=>'<div class="os-fin-chk os-fin-sub"><b>'+src+'</b>'+st+'<span class="os-muted">'+why+'</span><span class="os-muted">OS '+c.eur(os)+' · Holded '+c.eur(fu)+'</span></div>';
  return head+
-  sub("Stripe ↔ Shopify",diff(shopNet+gift,g.stripe,"Desfase"),"Ventas de Shopify del mes (talleres y tarjetas regalo) frente a lo que Stripe ha ingresado. Los ingresos llegan días después y sin la comisión de cobro.",shopNet+gift,g.stripe)+
-  sub("Atrápalo ↔ liquidación",diff(atrPrev,g.atr,"Diferencia"),"Lo vendido en Atrápalo el mes anterior frente a su liquidación de este mes; la liquidación llega sin la comisión de Atrápalo.",atrPrev,g.atr)+
-  sub("Eventos facturados",diff(privNet,g.inv,"Diferencia"),"Facturas emitidas en Holded frente a los importes de eventos privados y B2B en el OS."+(g.inv>privNet+1?" Falta registrar importes de eventos en sus reservas.":""),privNet,g.inv)+
-  sub("Transferencias",diff(manual,g.trf,"Diferencia"),"Transferencias recibidas frente a las ventas manuales de talleres abiertos.",manual,g.trf);
+  (()=>{const sts=state.finStatements||[];const cur=sts.find(x=>x.provider==="shopify_payments"&&String(x.period).slice(0,7)===month),pv=sts.find(x=>x.provider==="shopify_payments"&&String(x.period).slice(0,7)===prevM);
+   const charges=(shopNet+gift)*1.21,paid=g.stripe*1.21;let why;
+   if(cur){why="Informe de Shopify Payments: saldo inicial "+c.eur(cur.balance_open)+" + cobros "+c.eur(cur.charges_gross)+" − comisión "+c.eur(cur.fee_total)+" − ingresado "+c.eur(cur.payouts_total)+" = saldo pendiente "+c.eur(cur.balance_close)+" (con IVA).";}
+   else if(pv){const open=Number(pv.balance_close||0),rate=Number(pv.fee_total||0)/Math.max(1,Number(pv.charges_gross||1)),fee=charges*rate,pend=open+charges-fee-paid;
+    why="Con IVA: saldo que quedaba del mes anterior "+c.eur(open)+" + ventas del mes "+c.eur(charges)+" − comisión estimada "+c.eur(fee)+" ("+(rate*100).toLocaleString("es-ES",{maximumFractionDigits:1})+" %, la del mes anterior) − ingresado "+c.eur(paid)+" = "+c.eur(pend)+" pendiente de ingresar (ventas de los últimos días). Se confirmará al céntimo con el informe de Shopify Payments del mes.";}
+   else why="Las ventas llegan días después y sin la comisión de cobro.";
+   return sub("Stripe ↔ Shopify",diff(shopNet+gift,g.stripe,"Desfase"),why,shopNet+gift,g.stripe)})()+
+  (()=>{const st=(state.finStatements||[]).find(x=>x.provider==="atrapalo"&&String(x.period).slice(0,7)===prevM);const exp=st?Number(st.payouts_total||0)/1.21:0;return sub("Atrápalo ↔ liquidación",st?diff(exp,g.atr,"Diferencia"):c.wr("Sin liquidación registrada"),st?"Ingreso de la liquidación de los talleres del mes anterior, ya sin la comisión de Atrápalo.":"No hay autoliquidación del mes anterior registrada.",exp,g.atr)})()+
+  finMatchSub("Eventos privados y B2B",c.priv,lines.filter(x=>kind(x)==="inv"||kind(x)==="trf"),"inv",c,sub,month)+
+  finMatchSub("Transferencias",c.open.filter(r=>r.source==="manual"),lines.filter(x=>kind(x)==="trf"),"trf",c,sub,month);
 }
 function financeClosePanel(month){
  if(state.mode!=="live"||!admin())return "";
