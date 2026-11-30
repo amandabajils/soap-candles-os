@@ -656,3 +656,8 @@ html[data-sc] .os-cp-list .os-cp-head{flex-wrap:wrap;gap:8px}
 @media (max-width:750px){html[data-sc] .os-fin-bud{grid-template-columns:110px 1fr 100px}html[data-sc] .os-fin-exp{grid-template-columns:44px 1fr auto;row-gap:4px}html[data-sc] .os-fin-exp .os-fin-tag{grid-column:2}html[data-sc] .os-fin-exp>span:nth-child(4){display:none}}
 html[data-sc] .os-fin-two:has(.os-fin-bud){grid-template-columns:1.7fr 1fr}
 @media (max-width:750px){html[data-sc] .os-fin-two:has(.os-fin-bud){grid-template-columns:1fr}}
+html[data-sc] .os-fin-exp.pend{background:linear-gradient(90deg,#FBF6EF,transparent)}
+html[data-sc] .os-fin-catsel{min-height:32px!important;padding:0 8px!important;font-size:12px!important;border-radius:10px!important;width:100%!important;max-width:190px}
+html[data-sc] .os-fin-okbtn{min-height:30px;padding:0 12px;border-radius:99px;border:1px solid var(--clay);background:#fff;color:var(--clay);font:400 12px var(--sans);cursor:pointer}
+html[data-sc] .os-fin-okbtn:hover{background:var(--clay);color:#fff}
+@media (max-width:750px){html[data-sc] .os-fin-exp{grid-template-columns:44px 1fr auto}html[data-sc] .os-fin-exp>span:nth-child(3){grid-column:2}html[data-sc] .os-fin-exp>span:nth-child(4){display:block;grid-column:3}}
