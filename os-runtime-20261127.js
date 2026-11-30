@@ -414,6 +414,7 @@ function finMatchSub(title,res,monthLines,kind,c,sub,month){
   return all.find(x=>!used.has(x)&&words.some(w=>finNorm(x.description).includes(w)))||all.find(x=>!used.has(x)&&n>0&&Math.abs(amt(x)-n)<0.05&&!/stripe|atrapalo/.test(finNorm(x.description)))};
  res.forEach(r=>{const n=c.net(r)||0;const l=findLine(r);const who=String(r.booking_name).split("·")[0].trim();
   if(l){used.add(l);const lm=String(l.entry_date).slice(0,7);if(lm===month)osIn+=n;else notes.push(who+": cobrado el "+new Date(l.entry_date).toLocaleDateString("es-ES")+" (en Holded de ese mes)");}
+  else if(n>0&&(state.financials||[]).find(f=>f.reservation_id===r.id)?.payment_method==="other")notes.push(who+": "+c.eur(n)+" cobrado fuera del banco");
   else if(n>0)notes.push(who+": "+c.eur(n)+" sin ingreso localizado en Holded");});
  // invoices/transfers this month not matched to a reservation
  const ml=monthLines.filter(x=>!used.has(x)&&(kind!=="inv"||/^F/.test(String(x.doc_description||""))));
