@@ -634,3 +634,25 @@ html[data-sc] .os-cp-two .os-fin-trend>div:first-child{margin-bottom:10px}
 @media (max-width:750px){html[data-sc] .os-fin-big{grid-template-columns:1fr}html[data-sc] .os-fin-grid{grid-template-columns:100px 1fr 1fr 80px;font-size:12px}}
 html[data-sc] .os-fin-sub{padding-left:14px;border-top:1px dashed var(--linen)}
 html[data-sc] .os-fin-sub b{font-size:12.5px}
+
+/* ---------- Finanzas · Gastos ---------- */
+html[data-sc] .os-fin-bud{grid-template-columns:minmax(110px,170px) minmax(60px,1fr) 115px;align-items:center}
+html[data-sc] .os-fin-bud>span:last-child{text-align:right;line-height:1.25}
+html[data-sc] .os-fin-bud small{color:var(--muted);font-weight:300}
+html[data-sc] .os-fin-bud small.over,html[data-sc] .os-cp-track i.over{color:#A8432F}
+html[data-sc] .os-cp-track i.over{background:#A8432F}
+html[data-sc] .os-fin-bud .os-cp-track{position:relative;overflow:visible}
+html[data-sc] .os-fin-bud .os-cp-track em{position:absolute;top:-3px;width:2px;height:16px;background:var(--ink)}
+html[data-sc] .os-fin-cols{display:flex;align-items:flex-end;gap:10px;height:80px}
+html[data-sc] .os-fin-cols>div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;justify-content:flex-end;height:100%}
+html[data-sc] .os-fin-cols i{display:block;width:100%;border-radius:6px 6px 2px 2px;background:var(--sand)}
+html[data-sc] .os-fin-cols i.on{background:var(--clay)}
+html[data-sc] .os-fin-cols span{font-size:11px;color:var(--muted)}
+html[data-sc] .os-fin-exp{display:grid;grid-template-columns:52px minmax(0,1fr) 190px 100px 90px;gap:12px;align-items:center;padding:9px 0;border-top:1px solid #F1ECE3;font-size:13px}
+html[data-sc] .os-fin-exp b{font-weight:400;text-align:right}
+html[data-sc] .os-fin-exp .os-cp-name{font-size:16px}
+html[data-sc] .os-fin-tag{font:400 11.5px var(--sans);padding:3px 9px;border-radius:99px;width:max-content;background:#F1E4D9;color:#7A4F2E}
+html[data-sc] .os-cp-list .os-cp-head{flex-wrap:wrap;gap:8px}
+@media (max-width:750px){html[data-sc] .os-fin-bud{grid-template-columns:110px 1fr 100px}html[data-sc] .os-fin-exp{grid-template-columns:44px 1fr auto;row-gap:4px}html[data-sc] .os-fin-exp .os-fin-tag{grid-column:2}html[data-sc] .os-fin-exp>span:nth-child(4){display:none}}
+html[data-sc] .os-fin-two:has(.os-fin-bud){grid-template-columns:1.7fr 1fr}
+@media (max-width:750px){html[data-sc] .os-fin-two:has(.os-fin-bud){grid-template-columns:1fr}}
