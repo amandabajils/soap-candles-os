@@ -1,3 +1,7 @@
 
 [functions.atrapalo-gmail-sync]
 verify_jwt = false
+
+[functions.shopify-payments-sync]
+verify_jwt = false
+entrypoint = "./functions/shopify-payments-sync/index.ts"
