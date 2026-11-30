@@ -581,3 +581,19 @@ html[data-sc] .os-cp-money{font-weight:400}
   html[data-sc] .os-cp-ws{grid-area:w;font-size:12.5px}html[data-sc] .os-cp-seats{grid-area:s;font-size:12.5px}
   html[data-sc] .os-cp-ch{grid-area:c}html[data-sc] .os-cp-acqt{grid-area:a;text-align:right;font-size:12px}
 }
+
+/* ---------- Finanzas v2 ---------- */
+html[data-sc] .os-fin-tabs{margin-bottom:14px}
+html[data-sc] .os-fin-eyebrow{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin:4px 0 10px;font:400 10.5px var(--sans);letter-spacing:.14em;color:var(--brown)}
+html[data-sc] .os-fin-eyebrow span+span{font:300 12px var(--sans);letter-spacing:0;color:var(--muted)}
+html[data-sc] .os-fin-two{grid-template-columns:1.25fr 1fr}
+html[data-sc] .os-fin-ws{grid-template-columns:150px 1fr 90px;text-transform:capitalize}
+html[data-sc] .os-fin-cat{grid-template-columns:110px 1fr 90px;cursor:default}
+html[data-sc] .os-fin-cat:hover{background:none}
+html[data-sc] .os-fin-cat .os-cp-track i{background:var(--sage)}
+html[data-sc] .os-fin-total b{font:500 19px var(--serif)}
+html[data-sc] .os-bar input#finance-month{min-height:40px;width:auto}
+@media (max-width:750px){html[data-sc] .os-fin-two{grid-template-columns:1fr}html[data-sc] .os-fin-ws{grid-template-columns:110px 1fr 76px}}
+html[data-sc] .os-cp-metrics{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+html[data-sc] .os-bar .os-actions:has(#finance-month){flex-direction:row;flex-wrap:nowrap;align-items:center}
+@media (max-width:750px){html[data-sc] .os-cp-metrics{grid-template-columns:repeat(2,minmax(0,1fr))!important}}

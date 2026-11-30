@@ -309,6 +309,36 @@ function financeMonthlyChecks(month){
  return {c,instructors,bookingGaps};
 }
 
+function finResumen(){
+ const month=state.financeMonth||madridMonth(),eur=v=>v==null||!Number.isFinite(Number(v))?"—":Number(v).toLocaleString("es-ES",{style:"currency",currency:"EUR"});
+ const mk=s=>new Date(s.starts_at).toLocaleDateString("sv-SE",{timeZone:"Europe/Madrid"}).slice(0,7);
+ const prevM=(()=>{const [y,m]=month.split("-").map(Number);const d=new Date(y,m-2,1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")})();
+ const done=m=>(state.workshops||[]).filter(w=>mk(w)===m&&w.is_past&&w.status!=="cancelled"&&w.event_kind!=="private");
+ const sum=(l,k)=>l.reduce((n,w)=>n+Number(w[k]||0),0);
+ const ws=done(month),pv=done(prevM);const net=sum(ws,"billed_net"),staff=sum(ws,"staff_cost"),gain=net-staff,att=sum(ws,"actual_attendees");
+ const pgain=sum(pv,"billed_net")-sum(pv,"staff_cost");const delta=pv.length&&pgain?Math.round((gain-pgain)*100/Math.abs(pgain)):null;
+ const missing=ws.filter(w=>w.billed_net==null).length;
+ let h='';
+ if(state.mode==="live"&&admin()){const {c,instructors,bookingGaps}=financeMonthlyChecks(month);
+  const todo=[[bookingGaps,v=>v+(v==1?" reserva con incidencia":" reservas con incidencia"),"income"],[c?.expenses_need_review,v=>v+" gastos por revisar","expenses"],[instructors?.payments_unconfirmed,v=>v+" pagos a instructoras","cash"],[c&&Number(c.processor_statements)===0?1:null,()=>"Subir extracto","reconcile"],[c?.unallocated_processor_statements,v=>v+" extractos por imputar","reconcile"]].filter(([v])=>v!=null&&Number(v)>0);
+  if(todo.length)h+='<div class="os-ws-pending"><i></i><span><strong>Cierre de '+esc(new Date(month+"-15").toLocaleDateString("es-ES",{month:"long"}))+' · '+todo.length+(todo.length===1?' cosa por hacer':' cosas por hacer')+'</strong></span><div>'+todo.map(([v,t,k])=>btn(t(v),"fint:"+k,"alt")).join("")+'</div></div>'}
+ h+='<div class="os-fin-eyebrow"><span>GESTIÓN · TALLERES DEL MES</span><span>sin IVA y después de comisiones · mismos datos que la hoja Talleres</span></div>';
+ h+='<div class="os-metrics os-cp-metrics">'+
+  '<div class="os-card"><span class="os-muted">Ingresos netos</span><strong>'+eur(net)+'</strong><span class="os-muted">'+ws.length+' talleres · '+att+' asistentes'+(missing?' · '+missing+' sin importe':'')+'</span></div>'+
+  '<div class="os-card"><span class="os-muted">Instructoras</span><strong>'+eur(staff)+'</strong><span class="os-muted">materiales: ver Gastos</span></div>'+
+  '<div class="os-card os-cp-dark"><span class="os-muted">Lo que dejan los talleres</span><strong>'+eur(gain)+'</strong><span class="os-muted">'+(delta==null?'sin mes anterior para comparar':(delta>=0?'↑ ':'↓ ')+Math.abs(delta)+' % frente al mes anterior')+'</span></div>'+
+  '<div class="os-card"><span class="os-muted">Por asistente</span><strong>'+(att?eur(gain/att):"—")+'</strong><span class="os-muted">lo que deja de media</span></div></div>';
+ const rows=ws.map(w=>({w,g:Number(w.billed_net||0)-Number(w.staff_cost||0)})).sort((a,b)=>b.g-a.g);const mx=Math.max(1,...rows.map(r=>Math.abs(r.g)));
+ const wsCard='<div class="os-card"><div class="os-cp-head"><h2>Lo que deja cada taller</h2><span class="os-muted">neto − instructoras</span></div>'+(rows.length?rows.map(({w,g})=>'<button type="button" class="os-cp-acq os-fin-ws" data-key="session:'+w.session_id+'"><span>'+esc(new Date(w.starts_at).toLocaleString("es-ES",{timeZone:"Europe/Madrid",weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))+'</span><span class="os-cp-track"><i style="width:'+Math.round(Math.abs(g)*100/mx)+'%"'+(g<0?' class="na"':'')+'></i></span><span><b>'+(w.billed_net==null?'—':eur(g))+'</b></span></button>').join(""):'<p class="os-muted">No hay talleres realizados este mes.</p>')+'</div>';
+ const pnl=(state.holdedPnl||[]).find(x=>String(x.period).slice(0,7)===month);
+ const names={local:"Local",materials:"Materiales",staff:"Personal",marketing:"Marketing",platforms:"Plataformas",fees:"Comisiones",private_events:"Eventos privados",equipment:"Equipamiento",other:"Otros"};
+ const cat={};(state.expenses||[]).filter(x=>x.source==="holded"&&(x.accounting_period||x.invoice_date||"").slice(0,7)===month).forEach(x=>{const k=names[x.category]||"Otros";cat[k]=(cat[k]||0)+Number(x.base_amount??x.total_amount??0)});
+ const cl=Object.entries(cat).sort((a,b)=>b[1]-a[1]);const cm=Math.max(1,...cl.map(x=>x[1]));
+ const hd='<div class="os-card"><div class="os-cp-head"><h2>Contabilidad · Holded</h2><span class="os-muted">sin IVA · asientos del mes</span></div>'+
+  [["Ingresos",pnl?.revenue],["Gastos",pnl?.expenses],["Resultado",pnl?.profit]].map(([k,v],i)=>'<div class="os-cp-chrow'+(i===2?' os-fin-total':'')+'"><span>'+k+'</span><b>'+(pnl?eur(v):'Pendiente')+'</b></div>').join("")+
+  (cl.length?'<div class="os-fin-eyebrow" style="margin-top:12px"><span>GASTOS POR TIPO</span></div>'+cl.map(([k,v])=>'<div class="os-cp-acq os-fin-cat"><span>'+esc(k)+'</span><span class="os-cp-track"><i style="width:'+Math.round(v*100/cm)+'%"></i></span><span>'+eur(v)+'</span></div>').join(""):'')+
+  '<p class="os-muted" style="font-size:12px;margin:10px 0 0">Gestión y contabilidad usan criterios y fechas distintos: no se suman.</p></div>';
+ return h+'<div class="os-cp-two os-fin-two">'+wsCard+hd+'</div>'}
 function financeClosePanel(month){
  if(state.mode!=="live"||!admin())return "";
  const {c,instructors,bookingGaps}=financeMonthlyChecks(month);
@@ -360,8 +390,8 @@ function financeExecutiveCards(month){
 
 function financePage(){
  const tab=(state.financeTab==="sales"||state.financeTab==="shopify")?"reconcile":state.financeTab||"overview";
- const sections=[["overview","Resumen"],["income","Ventas"],["expenses","Gastos"],["result","Resultado"],["workshops","Talleres"],["cash","Caja"],["reconcile","Conciliación"],["events","Eventos"],["decisions","Calculadoras"]];
- const nav='<div class="os-actions" style="gap:7px;margin-bottom:18px">'+sections.map(([id,t])=>btn(t,"fint:"+id,tab===id?"":"alt")).join("")+'</div>';
+ const sections=[["overview","Resumen"],["expenses","Gastos"],["cash","Banco y cobros"],["events","Eventos privados"]];
+ const nav='<div class="marketing-tabs os-fin-tabs">'+sections.map(([id,t])=>'<button type="button" class="'+(tab===id||(id==="cash"&&tab==="reconcile")?"active":"")+'" data-key="fint:'+id+'">'+t+'</button>').join("")+'</div>'+(tab==="cash"||tab==="reconcile"?'<div class="os-cp-period">'+[["cash","Banco"],["reconcile","Conciliación"]].map(([k,v])=>'<button type="button" class="'+(tab===k?"on":"")+'" data-key="fint:'+k+'">'+v+'</button>').join("")+'</div>':'');
 
  const orders=state.shopifyOrders||[],orderCounts={};for(const o of orders)orderCounts[o.link_status]=(orderCounts[o.link_status]||0)+1;
  const rows=state.reservations||[],fs=state.financials||[],sessions=state.sessions||[],fin=new Map(fs.map(f=>[f.reservation_id,f]));
@@ -382,7 +412,7 @@ function financePage(){
  const list=xs=>'<div class="os-card"><div class="os-tablewrap"><table class="os-table"><thead><tr><th>Información que incluirá</th><th>Origen principal</th></tr></thead><tbody>'+xs.map(x=>'<tr><td><strong>'+x[0]+'</strong></td><td>'+x[1]+'</td></tr>').join("")+'</tbody></table></div></div>';
  let body="";
 
- if(tab==="overview"||tab==="atrapalo"){
+ if(tab==="overview"){body=finResumen()}else if(tab==="atrapalo"){
  const month=state.financeMonth||madridMonth(),all=state.financeDashboard||[],d=all.find(x=>String(x.period).slice(0,7)===month);
  const eur=v=>v==null?"—":Number(v).toLocaleString("es-ES",{style:"currency",currency:"EUR"});
  const number=v=>v==null?"—":Number(v).toLocaleString("es-ES",{maximumFractionDigits:1});
@@ -678,10 +708,10 @@ function financePage(){
   const ticket=Number(settings.default_ticket_gross??38.99),vat=100*Number(settings.vat_rate??.21),margin=100*Number(settings.target_margin??.35);
   body='<div class="os-banner">Simulación con costes editables. Personal estimado a 35 € por monitora y dos monitoras desde 12 asistentes.</div>'+[['Evento privado',[['ev-att','Asistentes',15],['ev-price','Precio por persona sin IVA',40],['ev-mat','Materiales por persona',3],['ev-extra','Catering por persona',6],['ev-venue','Alquiler y otros costes fijos',0],['ev-margin','Margen objetivo (%)',margin]],'ev-out'],['Descuentos',[['dc-price','Precio entrada con IVA',ticket],['dc-vat','IVA (%)',vat],['dc-cost','Coste variable por plaza',3],['dc-discount','Descuento (%)',10],['dc-before','Plazas sin descuento',10],['dc-after','Plazas con descuento',14],['dc-fixed','Costes fijos de sesión',0]],'dc-out'],['Punto de equilibrio',[['be-price','Precio entrada con IVA',ticket],['be-vat','IVA (%)',vat],['be-var','Coste variable por plaza',3],['be-fixed','Costes fijos mensuales',1428.67],['be-sessions','Talleres mensuales',12],['be-cap','Capacidad por taller',18],['be-goal','Beneficio objetivo',2000]],'be-out']].map(([title,fields,out])=>'<div class="os-card"><h3>'+title+'</h3><div class="os-metrics" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">'+fields.map(([id,label,value])=>'<label class="os-field">'+label+'<input data-fin-calc id="'+id+'" type="number" min="0" step="any" value="'+value+'"></label>').join('')+'</div><div id="'+out+'" class="os-banner"></div></div>').join('');
  }
- if(tab==="overview"||tab==="result")body+=financeClosePanel(state.financeMonth||madridMonth());
+ if(tab==="result")body+=financeClosePanel(state.financeMonth||madridMonth());
  if(tab==="cash")body+=financeInstructorPayables(state.financeMonth||madridMonth());
  if(tab==="income"||tab==="reconcile")body+=financeCoveragePanel(state.financeMonth||madridMonth());
- return label("Finanzas","Actividad, contabilidad y tesorería",btn("Estado del sistema","nav:system","alt"))+
+ return label("Finanzas","Gestión de talleres y contabilidad, por separado",'<input id="finance-month" type="month" value="'+esc(state.financeMonth||madridMonth())+'" min="2026-01" max="2030-12">'+btn("Calculadoras","fint:decisions","alt"))+
  '<style>.os-finance{--fin-brown:#816143;--fin-green:#656E5A}.os-finance .os-card{background:#fff}.os-finance .os-card h3{font-family:"EB Garamond",Georgia,serif}.os-finance .os-metrics{grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:12px}.os-finance .fin-hero,.os-finance .cashnew .cashhero{background:var(--fin-green)}.os-finance .fin-dash .fin-eyebrow{letter-spacing:.07em}.os-finance input[type=month]{max-width:100%}</style><div class="os-finance">'+
  (state.mode==="demo"?'<div class="os-banner">Modo demostración · los datos no representan la actividad real.</div>':"")+nav+body+"</div>";
 }
