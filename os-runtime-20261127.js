@@ -446,7 +446,7 @@ function finStripeSub(month,lines,g,c,sub,o){
  const why="Con IVA. Shopify Payments del mes: saldo inicial "+c.eur(open)+" + cobros "+c.eur(charges)+" − comisión "+c.eur(fee)+(refunds?" − reembolsos "+c.eur(-refunds):"")+(Math.abs(adj)>0.005?" + ajustes "+c.eur(adj):"")+" − enviado al banco "+c.eur(open+charges-fee+refunds+adj-close)+" = "+c.eur(close)+" pendiente en Shopify (llegará el mes que viene). Pagos al banco del mes: "+c.eur(bank)+(notYet.length?" · "+notYet.length+" aún no apuntado en Holded ("+c.eur(notYetSum)+", "+notYet.map(x=>new Date(x.issued_at).toLocaleDateString("es-ES")).join(", ")+")":"")+".";
  return sub("Shopify Payments ↔ banco",st,why,expect/1.21,g.stripe);
 }
-const GASTO_CATS=["Local","Compra para el almacén","Vino y limpieza","Menaje y equipamiento","Consumibles","Marketing","Comisiones y plataformas","Otros"];
+const GASTO_CATS=["Local","Compra para el almacén","Vino y limpieza","Menaje y equipamiento","Consumibles","Decoración","Eventos privados","Marketing","Comisiones y plataformas","Otros"];
 function finSupKey(x){const t=finNorm(x.supplier||x.description||"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();return t.slice(0,60)}
 function finGData(){
  if(state.gData===undefined&&state.mode==="live"&&admin()){state.gData=null;Promise.all([db.from("os_expense_reviews").select("expense_id,category,reviewed_at"),db.from("os_expense_supplier_rules").select("supplier_key,category"),db.rpc("os_session_material_costs_admin"),db.rpc("os_expense_materials_admin")]).then(([r,u,c,m])=>{state.gData={rev:new Map((r.data||[]).map(x=>[x.expense_id,x])),rules:new Map((u.data||[]).map(x=>[x.supplier_key,x.category])),cons:new Map((c.data||[]).map(x=>[x.session_id,Number(x.total_cost)])),mats:new Map((m.data||[]).map(x=>[x.expense_id,x.materials]))};render()})}
@@ -459,7 +459,7 @@ function finExpCat(x,g){
  const t=finNorm([x.supplier,x.description,x.subcategory].join(" ")),c=x.category;
  if(c==="local"||/alquiler|suplidos|gran via 69/.test(t))return {cat:"Local",ok:false,how:"automático"};
  if(c==="marketing"||/facebk|meta platforms|google ads/.test(t))return {cat:"Marketing",ok:false,how:"automático"};
- if(/mercadona|carrefour|lidl|dia /.test(t))return {cat:"Vino y limpieza",ok:false,how:"automático"};
+ if(/mercadona|carrefour|lidl|supermercados? dia/.test(t))return {cat:"Vino y limpieza",ok:false,how:"automático"};
  if(/menaje|bazar|tiger|superleon|ikea|all you need/.test(t))return {cat:"Menaje y equipamiento",ok:false,how:"automático"};
  if(c==="fees"||c==="platforms")return {cat:"Comisiones y plataformas",ok:false,how:"automático"};
  if(c==="materials")return {cat:"Compra para el almacén",ok:false,how:"automático"};
@@ -494,7 +494,7 @@ function finGastosTop(month){
  const total=Object.values(cats).reduce((n,v)=>n+v,0);const pt=monthTotal(prevM);const delta=pt?Math.round((total-pt)*100/pt):null;
  const review=rows.filter(r=>!r.ok).length;
  const budgets=new Map((state.financeExpenseBudgets||[]).filter(x=>String(x.period).slice(0,7)===month).map(x=>[x.category,Number(x.planned_net)]));
- const order=["Local","Materiales consumidos","Personal · instructoras","Vino y limpieza","Menaje y equipamiento","Consumibles","Marketing","Comisiones y plataformas","Otros"];
+ const order=["Local","Materiales consumidos","Personal · instructoras","Vino y limpieza","Menaje y equipamiento","Consumibles","Decoración","Eventos privados","Marketing","Comisiones y plataformas","Otros"];
  const list=order.filter(k=>cats[k]).map(k=>[k,cats[k]]);const mx=Math.max(1,...list.map(([k,v])=>Math.max(v,budgets.get(k)||0)));
  const src=k=>k==="Personal · instructoras"?"(OS)":k==="Materiales consumidos"?"(inventario)":"(Holded)";
  let h='<div class="os-fin-eyebrow"><span>GASTOS DEL MES</span><span>sin IVA · lo gastado en la actividad del mes</span></div>';
@@ -1063,20 +1063,25 @@ function inventoryOverview(materials,recipes,menu,active){
  const status=first?"Faltan "+shortfall(first)+" para las reservas actuales":
   pending.length?"Cobertura parcial · faltan recuentos":limit&&sessions.length?
   "Stock de receta suficiente para las reservas actuales":"Revisa la previsión de talleres";
- const attention=[
-  pending.length?'Recuento prioritario: '+pending.map(r=>r.material.name).join(', '):"",
-  first?.runsOut?'Primer taller afectado: '+fmt(first.runsOut):"",
-  shortages.length>1?'Otros faltantes: '+shortages.slice(1).map(shortfall).join(' · '):"",
-  low.length?'En el mínimo o por debajo: '+low.map(m=>m.name).join(', '):"",
-  remaining.length?num(remaining.length)+' consumibles adicionales pendientes de recuento.':""
- ].filter(Boolean);
+ const qty=n=>Number(n||0).toLocaleString("es-ES",{maximumFractionDigits:2});
+ const shortIds=new Set(shortages.map(r=>r.material.id));
+ const group=(tone,title,hint,items)=>items.length?'<section class="os-card" style="border-left:4px solid '+tone+';margin:10px 0;padding:12px 14px"><strong>'+esc(title)+' ('+items.length+')</strong><p class="os-muted" style="margin:2px 0 8px">'+esc(hint)+'</p><div class="os-tablewrap"><table class="os-table"><tbody>'+items.join('')+'</tbody></table></div></section>':'';
+ const row=(name,detail,action)=>'<tr><td><strong>'+esc(name)+'</strong><br><small class="os-muted">'+esc(detail)+'</small></td><td style="text-align:right;white-space:nowrap">'+action+'</td></tr>';
+ const attentionHtml=
+  group("#c0392b","Comprar ya: no llega para las reservas","Cantidad a comprar = lo que falta para las reservas más el mínimo de seguridad.",shortages.map(({material:m,needed,runsOut,shortage})=>
+   row(m.name,"Tienes "+qty(m.on_hand)+" "+m.unit+" · necesitas "+qty(needed)+" · compra "+qty(shortage)+" "+m.unit+(runsOut?" · se acaba el "+fmt(runsOut):""),btn("Registrar compra","inv-buy:"+m.id,"alt"))))+
+  group("#e67e22","Contar primero: están en la receta","Sin este recuento la cobertura no es fiable.",pending.map(({material:m,perPerson})=>
+   row(m.name,"Se usan "+qty(perPerson)+" "+m.unit+" por persona",btn("Hacer recuento","inv-count:"+m.id,"alt"))))+
+  group("#d4ac0d","Por debajo del mínimo","Llegan para las reservas, pero conviene reponer.",low.filter(m=>!shortIds.has(m.id)).map(m=>
+   row(m.name,"Tienes "+qty(m.on_hand)+" "+m.unit+" · mínimo "+qty(m.reorder_at)+" · compra al menos "+qty(Number(m.reorder_at)-Number(m.on_hand)||Number(m.reorder_at))+" "+m.unit,btn("Registrar compra","inv-buy:"+m.id,"alt"))))+
+  (remaining.length?'<p class="os-muted">Otros '+num(remaining.length)+' consumibles fuera de la receta están sin contar: '+esc(remaining.slice(0,5).map(m=>m.name).join(", "))+(remaining.length>5?"…":"")+' '+btn("Ver consumibles","invt:stock","alt")+'</p>':'');
  return label("Inventario","Vista general del stock y los próximos talleres",btn("Actualizar","refresh","alt"))+menu+
  '<div class="os-metrics">'+card("Cobertura de consumibles",capacityText,capacityDetail)+
  card("Reservas · próximos 14 días",num(booked)+" plazas",forecast)+
  card("Vino en stock",wine?.stock_counted?num(wine.on_hand)+" botellas":"Pendiente","Se actualiza con las botellas abiertas que registres.")+
  (valuation?card("Valor de stock verificado",formatMoney(Number(valuation.validated_value)),valuation.validated_materials+" materiales valorados · "+valuation.pending_materials+" pendientes"):"")+'</div>'+
  '<div class="os-card"><h3>'+esc(status)+'</h3>'+
- (attention.length?'<ul>'+attention.map(item=>'<li>'+esc(item)+'</li>').join('')+'</ul>':'')+
+ attentionHtml+
  '<p class="os-muted">La cobertura usa los consumibles contados de la receta estándar. El vino, los eventos privados y el equipamiento se comprueban aparte.</p>'+
  '<p class="os-muted">'+(active?"Descuento por receta activo al finalizar el taller.":"Descuento por receta pendiente de activar.")+'</p>'+
  '<div class="os-actions">'+btn("Ver consumibles","invt:stock")+btn("Ver previsión","invt:forecast","alt")+btn("Comprobar equipamiento","invt:capacity","alt")+'</div></div>';
