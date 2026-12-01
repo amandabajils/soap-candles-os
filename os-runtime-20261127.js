@@ -335,7 +335,7 @@ function finResumen(){
  const cat={};(state.expenses||[]).filter(x=>x.source==="holded"&&(x.accounting_period||x.invoice_date||"").slice(0,7)===month).forEach(x=>{const k=names[x.category]||"Otros";cat[k]=(cat[k]||0)+Number(x.base_amount??x.total_amount??0)});
  const cl=Object.entries(cat).sort((a,b)=>b[1]-a[1]);const cm=Math.max(1,...cl.map(x=>x[1]));
  const hd='<div class="os-card"><div class="os-cp-head"><h2>Contabilidad · Holded</h2><span class="os-muted">sin IVA · asientos del mes</span></div>'+
-  [["Ingresos",pnl?.revenue],["Gastos",pnl?.expenses],["Resultado",pnl?.profit]].map(([k,v],i)=>'<div class="os-cp-chrow'+(i===2?' os-fin-total':'')+'"><span>'+k+'</span><b>'+(pnl?eur(v):'Pendiente')+'</b></div>').join("")+
+  (()=>{finHoldedLoad();const g=finGData();const exI=(state.holdedExcluded||[]).filter(x=>String(x.entry_date).slice(0,7)===month).reduce((n,x)=>n+Number(x.credit||0)-Number(x.debit||0),0);const exE=(state.expenses||[]).filter(x=>x.source==="holded"&&(x.accounting_period||x.invoice_date||"").slice(0,7)===month&&g.rev.get(x.id)?.category==="Excluido").reduce((n,x)=>n+Number(x.base_amount??x.total_amount??0),0);const rv=pnl?Number(pnl.revenue)-exI:null,ex=pnl?Number(pnl.expenses)-exE:null;return [["Ingresos",rv],["Gastos",ex],["Resultado",pnl?rv-ex:null]]})().map(([k,v],i)=>'<div class="os-cp-chrow'+(i===2?' os-fin-total':'')+'"><span>'+k+'</span><b>'+(pnl?eur(v):'Pendiente')+'</b></div>').join("")+
   (cl.length?'<div class="os-fin-eyebrow" style="margin-top:12px"><span>GASTOS POR TIPO</span></div>'+cl.map(([k,v])=>'<div class="os-cp-acq os-fin-cat"><span>'+esc(k)+'</span><span class="os-cp-track"><i style="width:'+Math.round(v*100/cm)+'%"></i></span><span>'+eur(v)+'</span></div>').join(""):'')+
   '<p class="os-muted" style="font-size:12px;margin:10px 0 0">Gestión y contabilidad usan criterios y fechas distintos: no se suman.</p></div>';
  return h+'<div class="os-cp-two os-fin-two">'+wsCard+hd+'</div>'}
@@ -485,8 +485,8 @@ function finGastosTop(month){
  const perAtt=withC.length?withC.reduce((n,w)=>n+g.cons.get(w.session_id),0)/withC.reduce((n,w)=>n+Number(w.actual_attendees),0):0;
  const consOf=m=>{let real=0,est=0,nEst=0;ws(m).forEach(w=>{if(g.cons.has(w.session_id))real+=g.cons.get(w.session_id);else if(Number(w.actual_attendees)>0){est+=perAtt*Number(w.actual_attendees);nEst++}});return {real,est,nEst}};
  const staff=m=>ws(m).reduce((n,w)=>n+Number(w.staff_cost||0),0);
- const monthTotal=m=>{const rows=exp(m);let t=0;rows.forEach(x=>{if(finExpCat(x,g).cat!=="Compra para el almacén")t+=base(x)});const c=consOf(m);return t+c.real+c.est+staff(m)};
- const rows=exp(month).map(x=>({x,...finExpCat(x,g),v:base(x)}));
+ const monthTotal=m=>{const rows=exp(m);let t=0;rows.forEach(x=>{const k=finExpCat(x,g).cat;if(k!=="Compra para el almacén"&&k!=="Excluido")t+=base(x)});const c=consOf(m);return t+c.real+c.est+staff(m)};
+ const allRows=exp(month).map(x=>({x,...finExpCat(x,g),v:base(x)}));const rows=allRows.filter(r=>r.cat!=="Excluido");const excl=allRows.filter(r=>r.cat==="Excluido");
  const cats={};rows.forEach(r=>{if(r.cat!=="Compra para el almacén")cats[r.cat]=(cats[r.cat]||0)+r.v});
  const cons=consOf(month),st=staff(month);const consT=cons.real+cons.est;
  if(consT)cats["Materiales consumidos"]=consT;if(st)cats["Personal · instructoras"]=st;
@@ -520,12 +520,14 @@ function finGastosTop(month){
  const sel=x=>'<select class="os-fin-catsel" data-exp="'+x.id+'" aria-label="Categoría">'+GASTO_CATS.map(k=>'<option'+(k===x.cat?' selected':'')+'>'+k+'</option>').join("")+'</select>';
  h+='<div class="os-card os-cp-list"><div class="os-cp-head" style="padding-top:8px"><h2>Gastos del mes</h2><span class="os-cp-filters" style="margin:0">'+chip("all","Todos")+chip("Materiales consumidos","Materiales")+chip("Compra para el almacén","Almacén")+chip("Personal · instructoras","Instructoras")+chip("Marketing","Marketing")+chip("rev","Por revisar ("+review+")")+'</span></div>'+
   (fl.length?fl.map(x=>'<div class="os-fin-exp'+(x.ok?'':' pend')+'"><span class="os-muted">'+esc(new Date(x.d).toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit"}))+'</span><span><span class="os-cp-name">'+esc(x.p)+'</span>'+(x.c?'<br><span class="os-muted">'+esc(x.c)+'</span>':'')+'</span><span>'+(x.id?sel(x):'<span class="os-fin-tag">'+esc(x.cat)+'</span>')+'</span><span>'+(x.id?(x.ok?'<span class="os-fin-st ok">Revisado</span>':'<button type="button" class="os-fin-okbtn" data-key="gok:'+x.id+'">Correcto</button>'):'<span class="os-muted">'+esc(x.how)+'</span>')+'</span><b>'+eur(x.v)+'</b></div>').join(""):'<p class="os-muted">No hay gastos con este filtro.</p>')+'</div>';
+ if(excl.length)h+='<p class="os-muted" style="font-size:12px">No cuentan: '+excl.map(r=>esc(r.x.supplier||r.x.description)+' ('+eur(r.v)+')').join(", ")+' · se compensa con su ingreso en Holded, que tampoco cuenta.</p>';
  h+='<div class="os-fin-eyebrow" style="margin-top:22px"><span>COMPROBACIÓN CON HOLDED Y DETALLE CONTABLE</span></div>';
  return h}
+function finHoldedLoad(){ if(state.holdedIncome===undefined){state.holdedIncome=null;Promise.all([db.rpc("os_holded_income_admin",{p_from:"2026-10-01"}),db.from("os_holded_exclusions").select("doc_reference,kind,reason")]).then(([r,x])=>{const ex=new Set((x.data||[]).filter(e=>e.kind==="income").map(e=>e.doc_reference));state.holdedExcluded=(r.data||[]).filter(l=>ex.has(l.doc_description));state.holdedIncome=r.error?[]:(r.data||[]).filter(l=>!ex.has(l.doc_description));if(r.error)console.warn("Holded ingresos:",r.error.message);render()});}}
 function finHoldedChecks(month,prevM,c){
  if(state.mode!=="live"||!admin())return "";
  if(state.finStatements===undefined){state.finStatements=null;Promise.all([db.from("os_finance_processor_monthly_statements").select("period,provider,charges_gross,fee_total,payouts_total,balance_open,balance_close").limit(200),db.from("atrapalo_booking_ledger").select("booking_name,seats,original_session_at,actual_session_at,booking_status,gross_amount").limit(2000),db.from("os_shopify_payments_payouts").select("issued_at,status,net").limit(1000),db.from("os_shopify_payments_transactions").select("transaction_date,type,amount,fee,net").limit(5000),db.from("os_shopify_payments_balance").select("amount,synced_at").limit(1)]).then(([a,b,p,t,bl])=>{state.finStatements=a.error?[]:a.data||[];state.finAtrLedger=b.error?[]:b.data||[];state.spPayouts=p.error?null:p.data||[];state.spTx=t.error?null:t.data||[];state.spBalance=bl.error?null:(bl.data||[])[0]||null;render()})}
- if(state.holdedIncome===undefined){state.holdedIncome=null;db.rpc("os_holded_income_admin",{p_from:"2026-10-01"}).then(r=>{state.holdedIncome=r.error?[]:r.data||[];if(r.error)console.warn("Holded ingresos:",r.error.message);render()});}
+ finHoldedLoad();
  const lines=(state.holdedIncome||[]).filter(x=>String(x.entry_date).slice(0,7)===month);
  if(state.holdedIncome===null)return '<div class="os-fin-chk"><b>Holded · ingresos</b><span class="os-muted">cargando…</span></div>';
  const amt=x=>Number(x.credit||0)-Number(x.debit||0),d=x=>String(x.description||"").toLowerCase(),doc=x=>String(x.doc_description||"");
@@ -539,7 +541,8 @@ function finHoldedChecks(month,prevM,c){
  const manual=c.open.filter(r=>r.source==="manual").reduce((n,r)=>n+(c.net(r)||0),0);
  const privNet=c.tot(c.priv);
  const diff=(a,b,label)=>Math.abs(a-b)<1?c.ok:c.wr(label+" "+c.eur(b-a));
- const head='<div class="os-fin-chk os-fin-chk-head"><b>Holded · ingresos del mes</b><span class="os-fin-st warn">por origen</span><span class="os-muted">Sin IVA. Holded apunta el ingreso cuando el dinero llega al banco, no cuando se vende.</span><span class="os-muted">total '+c.eur(total)+'</span></div>';
+ const exM=(state.holdedExcluded||[]).filter(x=>String(x.entry_date).slice(0,7)===month);
+ const head='<div class="os-fin-chk os-fin-chk-head"><b>Holded · ingresos del mes</b><span class="os-fin-st warn">por origen</span><span class="os-muted">Sin IVA. Holded apunta el ingreso cuando el dinero llega al banco, no cuando se vende.</span><span class="os-muted">total '+c.eur(total)+(exM.length?' · sin '+exM.map(x=>c.eur(amt(x))+' de «'+esc(String(x.description).trim())+'»').join(", ")+' (se compensa con un gasto)':'')+'</span></div>';
  const sub=(src,st,why,os,fu)=>'<div class="os-fin-chk os-fin-sub"><b>'+src+'</b>'+st+'<span class="os-muted">'+why+'</span><span class="os-muted">OS '+c.eur(os)+' · Holded '+c.eur(fu)+'</span></div>';
  return head+
   finStripeSub(month,lines,g,c,sub,{shopNet,gift})+
