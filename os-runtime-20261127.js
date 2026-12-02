@@ -1445,17 +1445,23 @@ if(selected==="capacity"){
   return {name:m.name,available,required,pending:m.stock_counted?0:1,short:available===null?null:Math.max(0,required-available)};
  }).filter(Boolean);
  const rows=[...poolRows,...singleRows],insufficient=rows.filter(x=>x.short>0&&!x.pending),unknown=rows.filter(x=>x.pending);
- return label("¿Cabe el grupo?","Solo utensilios reutilizables que necesitan las participantes")+menu+
- '<div class="os-card"><div class="os-actions">'+field("equipmentPeople","Personas","number",count,'min="1" max="300" step="1"')+
- select("equipmentKind","Tipo de taller",[["standard","Vela y jabón"],["solo_vela","Solo vela"],["solo_jabon","Solo jabón"]],kind)+btn("Comprobar","inv-equip-check","alt")+'</div>'+
- '<p class="os-muted">No se incluyen mesas de almacenaje, cajas, decoración ni utensilios internos salvo que se configuren expresamente. Se comprueban los utensilios reutilizables por persona confirmados para el taller estándar. No entran cajas de almacenaje, mobiliario de apoyo ni materiales consumibles. El espacio y la disponibilidad simultánea se revisan por separado.</p>'+
- (insufficient.length?'<div class="os-banner danger"><strong>Faltan materiales:</strong> '+insufficient.map(x=>esc(x.name)+" ("+x.short+")").join(", ")+'</div>':unknown.length?'<div class="os-banner danger">Hay materiales sin contar: '+unknown.map(x=>esc(x.name)).join(", ")+'</div>':'<p class="os-muted">Los utensilios reutilizables configurados alcanzan para este grupo. Comprueba además el espacio físico, el montaje y los consumibles.</p>')+
- '<div class="os-tablewrap"><table class="os-table"><thead><tr><th>Material necesario</th><th>Necesario</th><th>Disponible</th><th>Faltan</th></tr></thead><tbody>'+
- rows.map(x=>'<tr><td><strong>'+esc(x.name)+'</strong></td><td>'+x.required+'</td><td>'+(x.pending?"Sin recuento completo":x.available)+'</td><td>'+(x.pending?"Pendiente":x.short)+'</td></tr>').join("")+'</tbody></table></div>'+
- '<p class="os-muted">El cálculo no descuenta ni reserva los objetos. Las jarras de cristal se agrupan porque sus tamaños son intercambiables. Cada participante necesita dos vasitos de aroma y un soporte metálico reutilizable. Los utensilios no se descuentan al terminar.</p></div>'+
- '<div class="os-card"><h3>Configurar los utensilios por participante</h3><p class="os-muted">Selecciona un objeto para indicar cuántas unidades necesita cada participante en cada tipo de taller. Los objetos sin requisito no cuentan para el comprobador.</p>'+
- '<div class="os-tablewrap"><table class="os-table"><thead><tr><th>Objeto</th><th>Unidades existentes</th><th></th></tr></thead><tbody>'+
- eq.filter(m=>m.active&&!m.equipment_pool).map(m=>'<tr><td>'+esc(m.name)+'</td><td>'+(m.stock_counted?Number(m.on_hand):"Pendiente")+'</td><td>'+btn("Configurar","inv-equip-rule:"+m.id,"alt")+'</td></tr>').join("")+'</tbody></table></div></div>';
+ const perOf=name=>{const pr=(inv.poolRules||[]).find(x=>x.workshop_kind===kind&&(poolNames[x.equipment_pool]||x.equipment_pool)===name);if(pr)return {pa:Number(pr.per_attendee),ps:Number(pr.per_session)};const m=eq.find(x=>x.name===name);const sr=(inv.equipmentRules||[]).find(x=>x.workshop_kind===kind&&m&&x.material_id===m.id);return sr?{pa:Number(sr.per_attendee),ps:Number(sr.per_session)}:{pa:0,ps:0}};
+ const maxes=rows.filter(x=>!x.pending).map(x=>{const p=perOf(x.name);return {name:x.name,max:p.pa>0?Math.floor((x.available-p.ps)/p.pa):Infinity}}).filter(x=>Number.isFinite(x.max)).sort((a,b)=>a.max-b.max);
+ const stdRec=rec.filter(r=>r.workshop_kind==="standard"&&Number(r.quantity_per_attendee)>0);
+ const consRows=stdRec.map(r=>{const m=ms.find(x=>x.id===r.material_id);if(!m||!m.active)return null;const req=Number(r.quantity_per_attendee)*count+Number(r.quantity_per_session||0);const av=m.stock_counted?Number(m.on_hand):null;return {name:m.name,unit:m.unit,required:req,available:av,short:av==null?null:Math.max(0,req-av),max:av==null?null:Math.floor(av/Number(r.quantity_per_attendee))}}).filter(Boolean);
+ const consMax=consRows.filter(x=>x.max!=null).sort((a,b)=>a.max-b.max)[0];
+ const limit=[...maxes.map(x=>({n:x.name,m:x.max})),...(consMax?[{n:consMax.name,m:consMax.max}]:[])].sort((a,b)=>a.m-b.m)[0];
+ const nf=v=>Number(v).toLocaleString("es-ES",{maximumFractionDigits:1});
+ const okLine=(name,req,av,short,unit)=>'<div class="os-cab-line'+(short>0?" short":"")+'"><span>'+esc(name)+'</span><span class="os-muted">necesitas '+nf(req)+(unit?" "+esc(unit):"")+' · tienes '+(av==null?"sin contar":nf(av)+(unit?" "+esc(unit):""))+'</span><b>'+(av==null?"—":short>0?"faltan "+nf(short):"✓")+'</b></div>';
+ return label("¿Cabe el grupo?","Comprueba utensilios y consumibles para un grupo")+menu+
+ '<div class="os-cab-top"><div class="os-actions">'+field("equipmentPeople","Personas","number",count,'min="1" max="300" step="1"')+
+ select("equipmentKind","Tipo de taller",[["standard","Vela y jabón"],["solo_vela","Solo vela"],["solo_jabon","Solo jabón"]],kind)+btn("Comprobar","inv-equip-check")+'</div>'+
+ (limit?'<div class="os-card os-cp-dark os-cab-max"><span class="os-muted">Caben hasta</span><strong>'+limit.m+' personas</strong><span class="os-muted">limita: '+esc(limit.n)+'</span>'+(maxes[0]&&maxes[0].n!==limit.n&&maxes[0].name!==limit.n?'<span class="os-muted">por utensilios: '+maxes[0].max+' ('+esc(maxes[0].name)+')</span>':"")+'</div>':"")+'</div>'+
+ '<div class="os-cp-two"><div class="os-card"><div class="os-cp-head"><h2>Utensilios</h2><span class="os-muted">para '+count+' personas · no se gastan</span></div>'+rows.map(x=>okLine(x.name,x.required,x.pending?null:x.available,x.pending?0:x.short,"")).join("")+'</div>'+
+ '<div class="os-card"><div class="os-cp-head"><h2>Consumibles</h2><span class="os-muted">receta estándar para '+count+' personas</span></div>'+consRows.map(x=>okLine(x.name,x.required,x.available,x.short||0,x.unit)).join("")+'</div></div>'+
+ '<p class="os-muted" style="font-size:12px;margin-top:8px">Las jarras de cristal cuentan juntas porque sus tamaños se intercambian. El espacio y el montaje se revisan aparte.</p>'+
+ '<details class="os-card os-fin-old"><summary>Configurar qué utensilios necesita cada persona</summary><p class="os-muted">Indica cuántas unidades necesita cada participante en cada tipo de taller. Los objetos sin requisito no cuentan.</p>'+
+ eq.filter(m=>m.active&&!m.equipment_pool).map(m=>'<div class="os-obj-line"><span>'+esc(m.name)+'</span><span class="os-inv-now">'+(m.stock_counted?Number(m.on_hand):"—")+'</span><span class="os-inv-act"><button type="button" class="os-mini" data-key="inv-equip-rule:'+m.id+'">Configurar</button></span></div>').join("")+'</details>';
 }
 if(selected==="recipes"){
  return label("Recetas de consumo","Cuánto descontar por persona y taller",btn("Nueva receta","inv-add-recipe"))+menu+msg+
