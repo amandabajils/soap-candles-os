@@ -681,3 +681,30 @@ html[data-sc] .os-fin-notebtn{border:0;background:none;color:var(--brown);cursor
 @media (max-width:750px){html[data-sc] .os-fin-exp2{grid-template-columns:40px 1fr auto;padding-left:6px}html[data-sc] .os-fin-exp2>span:nth-child(3){grid-column:2}html[data-sc] .os-fin-exp2>span:nth-child(4){grid-column:3}}
 html[data-sc] .os-fin-bridge{margin-top:14px}
 html[data-sc] .os-fin-ref{color:var(--muted);font-size:10.5px;letter-spacing:.02em}
+
+/* ---------- Finanzas · ajustes visuales ---------- */
+html[data-sc] .os-fin-tabs{flex-wrap:nowrap!important;overflow-x:auto;max-width:100%;scrollbar-width:none}
+html[data-sc] .os-fin-tabs::-webkit-scrollbar{display:none}
+html[data-sc] .os-fin-tabs button{white-space:nowrap;flex:0 0 auto}
+html[data-sc] .os-bar input#finance-month{min-height:40px!important;border-radius:12px!important;border:1px solid var(--sand)!important;background:#fff!important;padding:0 12px!important;font:400 13px var(--sans)!important;color:var(--ink)!important}
+html[data-sc] .os-cp-metrics strong{font-size:clamp(22px,2.3vw,34px)!important;white-space:nowrap;line-height:1.1}
+html[data-sc] .os-fin-bud{grid-template-columns:minmax(120px,190px) minmax(60px,1fr) auto!important}
+html[data-sc] .os-fin-bud .os-cp-track i{background:var(--clay)!important}
+html[data-sc] .os-fin-bud>span:last-child{white-space:nowrap}
+html[data-sc] .os-fin-bud small{margin-left:6px}
+html[data-sc] .os-cp-chrow>span:first-child{white-space:nowrap}
+html[data-sc] .os-fin-cols{height:96px;gap:18px;max-width:260px}
+html[data-sc] .os-fin-cols>div{max-width:56px}
+html[data-sc] .os-fin-cols small{font-size:11px;color:var(--ink);white-space:nowrap}
+html[data-sc] .os-fin-cols i{width:28px!important;border-radius:6px 6px 2px 2px}
+html[data-sc] .os-fin-group>summary{font:400 17px var(--serif);border-left:3px solid var(--clay);padding-left:12px;margin:6px 0}
+html[data-sc] .os-fin-group>summary b{font:500 14px var(--sans)}
+html[data-sc] .os-fin-apart{background:#F4F1EA!important;box-shadow:none!important;margin-top:14px}
+html[data-sc] .os-fin-apart .os-fin-group>summary{border-left-color:var(--sand)}
+html[data-sc] .os-fin-apart h2{font-size:18px}
+html[data-sc] .os-fin-bridge .os-cp-chrow{font-size:13.5px;padding:9px 0}
+html[data-sc] .os-fin-bridge .os-cp-chrow>span:first-child{white-space:normal}
+html[data-sc] .os-fin-bridge .os-cp-chrow b{white-space:nowrap}
+html[data-sc] .os-fin-subline{font-size:12px;color:var(--muted);padding:0 0 9px 14px;margin-top:-4px}
+html[data-sc] .os-metrics.os-cp-metrics>.os-card strong{font-size:clamp(22px,2.3vw,34px)!important;white-space:nowrap}
+html[data-sc] .os-metrics.os-cp-metrics>.os-card{min-width:0;overflow:hidden}
