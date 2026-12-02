@@ -449,12 +449,12 @@ function finStripeSub(month,lines,g,c,sub,o){
 const GASTO_CATS=["Local","Compra para el almacén","Vino y limpieza","Menaje y equipamiento","Consumibles","Decoración","Eventos privados","Marketing","Comisiones y plataformas","Otros"];
 function finSupKey(x){const t=finNorm(x.supplier||x.description||"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();return t.slice(0,60)}
 function finGData(){
- if(state.gData===undefined&&state.mode==="live"&&admin()){state.gData=null;Promise.all([db.from("os_expense_reviews").select("expense_id,category,reviewed_at,note"),db.from("os_expense_supplier_rules").select("supplier_key,category"),db.rpc("os_session_material_costs_admin"),db.rpc("os_expense_materials_admin")]).then(([r,u,c,m])=>{state.gData={rev:new Map((r.data||[]).map(x=>[x.expense_id,x])),rules:new Map((u.data||[]).map(x=>[x.supplier_key,x.category])),cons:new Map((c.data||[]).map(x=>[x.session_id,Number(x.total_cost)])),mats:new Map((m.data||[]).map(x=>[x.expense_id,x.materials]))};render()})}
- return state.gData||{rev:new Map(),rules:new Map(),cons:new Map(),mats:new Map()};
+ if(state.gData===undefined&&state.mode==="live"&&admin()){state.gData=null;Promise.all([db.from("os_expense_reviews").select("expense_id,category,reviewed_at,note"),db.from("os_expense_supplier_rules").select("supplier_key,category"),db.rpc("os_session_material_costs_admin"),db.rpc("os_expense_materials_admin"),db.rpc("os_holded_expense_lines_admin",{p_from:"2026-10-01"})]).then(([r,u,c,m,l])=>{state.gData={lines:l.data||[],rev:new Map((r.data||[]).map(x=>[x.expense_id,x])),rules:new Map((u.data||[]).map(x=>[x.supplier_key,x.category])),cons:new Map((c.data||[]).map(x=>[x.session_id,Number(x.total_cost)])),mats:new Map((m.data||[]).map(x=>[x.expense_id,x.materials]))};render()})}
+ return state.gData||{lines:[],rev:new Map(),rules:new Map(),cons:new Map(),mats:new Map()};
 }
 function finExpCat(x,g){
  g=g||finGData();const r=g.rev.get(x.id);if(r)return {cat:r.category,ok:true,how:"confirmado"};
- const rule=g.rules.get(finSupKey(x));if(rule)return {cat:rule,ok:false,how:"regla del proveedor"};
+ const rule=g.rules.get(finSupKey(x));if(rule)return {cat:rule,ok:!!x.ledgerOnly,how:"regla del proveedor"};
  if(g.mats.has(x.id))return {cat:"Compra para el almacén",ok:false,how:"vinculado al inventario"};
  const t=finNorm([x.supplier,x.description,x.subcategory].join(" ")),c=x.category;
  if(c==="local"||/alquiler|suplidos|gran via 69/.test(t))return {cat:"Local",ok:false,how:"automático"};
@@ -501,7 +501,8 @@ function finGastosTop(month){
  const prevM=(()=>{const [y,m]=month.split("-").map(Number);const d=new Date(y,m-2,1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")})();
  const mk=v=>new Date(v).toLocaleDateString("sv-SE",{timeZone:"Europe/Madrid"}).slice(0,7);
  const base=x=>Number(x.base_amount??x.total_amount??0);
- const exp=m=>(state.expenses||[]).filter(x=>x.source==="holded"&&(x.accounting_period||x.invoice_date||"").slice(0,7)===m);
+ const expH=m=>(state.expenses||[]).filter(x=>x.source==="holded"&&(x.accounting_period||x.invoice_date||"").slice(0,7)===m);
+ const exp=m=>{const l=expH(m);const refs=new Set(l.map(x=>String(x.document_reference||"").trim()));const extra=new Map();(g.lines||[]).filter(x=>String(x.entry_date).slice(0,7)===m&&!refs.has(String(x.doc_description||"").trim())).forEach(x=>{const k=String(x.doc_description||x.id).trim();const e=extra.get(k)||{id:"L:"+k,source:"holded",supplier:x.description,description:x.description,document_reference:x.doc_description,invoice_date:x.entry_date,base_amount:0,ledgerOnly:true};e.base_amount+=Number(x.debit||0)-Number(x.credit||0);extra.set(k,e)});return [...l,...[...extra.values()].filter(e=>Math.abs(e.base_amount)>0.005)]};
  const ws=m=>(state.workshops||[]).filter(w=>mk(w.starts_at)===m&&w.status!=="cancelled"&&w.is_past);
  // consumo: real y estimado por asistente para talleres sin consumo registrado
  const withC=(state.workshops||[]).filter(w=>g.cons.has(w.session_id)&&Number(w.actual_attendees)>0);
@@ -540,7 +541,7 @@ function finGastosTop(month){
   (pubAtt?'<div class="os-fin-peratt"><span>Coste variable por asistente</span><b>'+eur(pubVar/pubAtt)+'</b><small>materiales e instructoras de talleres abiertos · '+pubAtt+' asistentes</small></div>':'')+'<div class="os-fin-eyebrow" style="margin-top:12px"><span>MES A MES</span></div><div class="os-fin-cols">'+months.map(([k,v])=>'<div title="'+eur(v)+'"><i style="height:'+Math.round(v*60/mm)+'px"'+(k===month?' class="on"':'')+'></i><span>'+new Date(k+"-15").toLocaleDateString("es-ES",{month:"short"})+'</span></div>').join("")+'</div></div>';
  h+='<div class="os-cp-two os-fin-two">'+catCard+fx+'</div>';
  const onlyRev=state.gFilter==="rev";
- const items=rows.map(r=>({id:r.x.id,ref:r.x.document_reference,d:r.x.invoice_date||r.x.accounting_period,p:finShortName(r.x),c:g.rev.get(r.x.id)?.note||g.mats.get(r.x.id)||"",cat:r.cat,ok:r.ok,v:r.v}));
+ const items=rows.map(r=>({id:r.x.ledgerOnly?null:r.x.id,ref:r.x.document_reference,d:r.x.invoice_date||r.x.accounting_period,p:finShortName(r.x),c:g.rev.get(r.x.id)?.note||g.mats.get(r.x.id)||"",cat:r.cat,ok:r.ok,v:r.v}));
  ws(month).filter(w=>Number(w.staff_cost)>0).forEach(w=>items.push({d:w.starts_at,p:(w.instructor||"Instructoras"),c:"Taller del "+new Date(w.starts_at).toLocaleDateString("es-ES",{day:"numeric",month:"short"})+(w.event_kind==="private"?" · evento privado":""),cat:"Personal · instructoras",ok:true,v:Number(w.staff_cost)}));
  ws(month).forEach(w=>{const real=g.cons.has(w.session_id);const v=real?g.cons.get(w.session_id):perAtt*Number(w.actual_attendees||0);if(v>0)items.push({d:w.starts_at,p:"Taller del "+new Date(w.starts_at).toLocaleDateString("es-ES",{day:"numeric",month:"short"}),c:(real?"según inventario":"estimado: "+Number(w.actual_attendees||0)+" asistentes")+(w.event_kind==="private"?" · evento privado":""),cat:"Materiales consumidos",ok:true,v})});
  const groupsOrder=[...order,"Compra para el almacén"];const shown=items.filter(x=>!onlyRev||!x.ok);
