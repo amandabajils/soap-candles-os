@@ -661,3 +661,7 @@ html[data-sc] .os-fin-catsel{min-height:32px!important;padding:0 8px!important;f
 html[data-sc] .os-fin-okbtn{min-height:30px;padding:0 12px;border-radius:99px;border:1px solid var(--clay);background:#fff;color:var(--clay);font:400 12px var(--sans);cursor:pointer}
 html[data-sc] .os-fin-okbtn:hover{background:var(--clay);color:#fff}
 @media (max-width:750px){html[data-sc] .os-fin-exp{grid-template-columns:44px 1fr auto}html[data-sc] .os-fin-exp>span:nth-child(3){grid-column:2}html[data-sc] .os-fin-exp>span:nth-child(4){display:block;grid-column:3}}
+html[data-sc] .os-fin-peratt{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin-top:12px;padding:10px 12px;border-radius:12px;background:#F4F1EA;font-size:13px}
+html[data-sc] .os-fin-peratt b{font:400 20px var(--serif)}
+html[data-sc] .os-fin-peratt small{grid-column:1/-1;color:var(--muted);font-size:11.5px}
+html[data-sc] .os-fin-cols{max-width:320px}
