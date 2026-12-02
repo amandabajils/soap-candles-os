@@ -761,3 +761,6 @@ html[data-sc] .os-aro-line.low{background:linear-gradient(90deg,#FBEDEA,transpar
 html[data-sc] .os-cp-list+.os-cp-list{margin-top:14px}
 @media (max-width:750px){html[data-sc] .os-aro-line{grid-template-columns:1fr auto}html[data-sc] .os-aro-line .os-cp-track{grid-column:1/-1;order:3}html[data-sc] .os-aro-line .os-inv-act{grid-column:1/-1}}
 @media (min-width:751px){html[data-sc] .os-aro-line .os-inv-act{grid-column:auto!important;justify-content:flex-end}}
+html[data-sc] .os-aro-line{grid-template-columns:minmax(150px,1fr) 160px auto!important}
+html[data-sc] .os-aro-line .os-inv-now{font:500 20px var(--serif);text-align:left}
+@media (max-width:750px){html[data-sc] .os-aro-line{grid-template-columns:1fr auto!important}}
