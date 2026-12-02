@@ -704,7 +704,7 @@ function finCaja(month){
  const cob=soapM.filter(x=>x.a>0).reduce((n,x)=>n+x.a,0),pag=-soapM.filter(x=>x.a<0).reduce((n,x)=>n+x.a,0);
  const unM=list.filter(x=>!x.soap&&mOf(x)===month&&x.m.project_attribution!=="other_project");
  const endM=(()=>{const [y,m]=month.split("-").map(Number);return new Date(Date.UTC(y,m,0)).toISOString().slice(0,10)})();
- let saldo=null;if(cd.open){saldo=Number(cd.open.amount)+list.filter(x=>x.soap&&x.m.bank_date>cd.open.opening_date&&x.m.bank_date<=endM).reduce((n,x)=>n+x.a,0)}
+ const op=cd.open||{opening_date:"2026-09-30",amount:0,auto:true};const saldo=Number(op.amount)+list.filter(x=>x.soap&&x.m.bank_date>op.opening_date&&x.m.bank_date<=endM).reduce((n,x)=>n+x.a,0);
  // pendiente de cobrar
  const spB=state.spBalance?Number(state.spBalance.amount||0):null;
  const mk=v=>v?new Date(v).toLocaleDateString("sv-SE",{timeZone:"Europe/Madrid"}).slice(0,7):"";
@@ -722,11 +722,11 @@ function finCaja(month){
  const line=(k,v,note,cls)=>'<div class="os-cp-chrow'+(cls?' '+cls:'')+'"><span>'+k+(note?' <span class="os-muted">· '+note+'</span>':'')+'</span><b>'+eur(v)+'</b></div>';
  let h='<div class="os-fin-eyebrow"><span>CAJA DE SOAP & CANDLES</span><span>cuenta compartida · solo lo que es de Soap</span></div>';
  h+='<div class="os-metrics os-cp-metrics">'+
-  '<div class="os-card os-cp-dark"><span class="os-muted">Dinero de Soap</span><strong>'+(saldo==null?'—':eur(saldo))+'</strong><span class="os-muted">'+(saldo==null?'falta el saldo de partida':'a '+new Date(endM).toLocaleDateString("es-ES"))+'</span></div>'+
+  '<div class="os-card os-cp-dark"><span class="os-muted">'+(op.auto?"Generado desde octubre":"Dinero de Soap")+'</strong>'.replace("</strong>","</span><strong>")+eur(saldo)+'</strong><span class="os-muted">'+(op.auto?"entradas − salidas del 1/10 al "+new Date(endM).toLocaleDateString("es-ES"):"a "+new Date(endM).toLocaleDateString("es-ES"))+'</span></div>'+
   '<div class="os-card"><span class="os-muted">Ha entrado</span><strong>'+eur(cob)+'</strong><span class="os-muted">'+soapM.filter(x=>x.a>0).length+' cobros</span></div>'+
   '<div class="os-card"><span class="os-muted">Ha salido</span><strong>'+eur(pag)+'</strong><span class="os-muted">'+soapM.filter(x=>x.a<0).length+' pagos</span></div>'+
   '<div class="os-card"><span class="os-muted">Neto del mes</span><strong>'+eur(cob-pag)+'</strong><span class="os-muted">'+unM.length+' movimientos sin reconocer</span></div></div>';
- if(saldo==null)h+='<div class="os-ws-pending"><i></i><span><strong>Falta el saldo de partida.</strong> El banco es compartido: dime cuánto dinero era de Soap en una fecha y desde ahí el OS lleva la cuenta.</span><div>'+btn("Poner saldo de partida","cajaopen","alt")+'</div></div>';
+ if(false)h+='<div class="os-ws-pending"><i></i><span><strong>Falta el saldo de partida.</strong> El banco es compartido: dime cuánto dinero era de Soap en una fecha y desde ahí el OS lleva la cuenta.</span><div>'+btn("Poner saldo de partida","cajaopen","alt")+'</div></div>';
  const pc='<div class="os-card"><div class="os-cp-head"><h2>Pendiente de cobrar</h2></div>'+(spB!=null?line("Shopify Payments",spB,"saldo en Shopify, llega en los próximos días"):"")+(atrPend?line("Atrápalo",atrPend*(1-atrFee),"talleres desde "+(lastSt==="0000"?"el inicio":new Date(lastSt+"-15").toLocaleDateString("es-ES",{month:"long"}))+" · sin su comisión ("+Math.round(atrFee*100)+" %)"):"")+(evNoPay.length?'<div class="os-cp-chrow"><span>Eventos privados sin importe <span class="os-muted">· '+esc(evNoPay.map(x=>String(x.booking_name).split("·")[0].trim()).join(", "))+'</span></span><b>—</b></div>':"")+line("Total",(spB||0)+atrPend*(1-atrFee),"","os-fin-total")+'</div>';
  const ajeT=ajeInv.reduce((n,l)=>n+Number(l.debit)-Number(l.credit),0),apT=Object.values(apart).reduce((n,v)=>n+v,0),exT=unpaidExp.reduce((n,x)=>n+Number(x.total_amount||0),0);
  const pp='<div class="os-card"><div class="os-cp-head"><h2>Pendiente de pagar</h2></div>'+(ajeT?line("Asociación (instructoras)",ajeT,ajeInv.length+(ajeInv.length===1?" factura":" facturas")+" sin pago en el banco"):"")+Object.entries(apart).map(([n,v])=>line(esc(n),v,"cobra aparte · turnos hechos")).join("")+(exT?line("Facturas de Holded",exT,unpaidExp.length+" sin pago localizado en el banco"):"")+line("Total",ajeT+apT+exT,"","os-fin-total")+'<p class="os-muted" style="font-size:12px;margin:8px 0 0">Si algo ya está pagado por otra vía, márcalo en Holded como pagado y desaparece de aquí.</p></div>';
