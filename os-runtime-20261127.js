@@ -320,7 +320,7 @@ function finResumen(){
  const missing=ws.filter(w=>w.billed_net==null).length;
  let h='';
  if(state.mode==="live"&&admin()){const {c,instructors,bookingGaps}=financeMonthlyChecks(month);
-  const todo=[[bookingGaps,v=>v+(v==1?" reserva con incidencia":" reservas con incidencia"),"income"],[c?.expenses_need_review,v=>v+" gastos por revisar","expenses"],[instructors?.payments_unconfirmed,v=>v+" pagos a instructoras","cash"],[c&&Number(c.processor_statements)===0?1:null,()=>"Subir extracto","reconcile"],[c?.unallocated_processor_statements,v=>v+" extractos por imputar","reconcile"]].filter(([v])=>v!=null&&Number(v)>0);
+  const todo=[[bookingGaps,v=>v+(v==1?" reserva con incidencia":" reservas con incidencia"),"income"],[(finGastosTop(month),state.gSum?.[month]?.review),v=>v+(v==1?" gasto por revisar":" gastos por revisar"),"expenses"],[instructors?.payments_unconfirmed,v=>v+" pagos a instructoras","cash"],[c&&Number(c.processor_statements)===0?1:null,()=>"Subir extracto","reconcile"],[c?.unallocated_processor_statements,v=>v+" extractos por imputar","reconcile"]].filter(([v])=>v!=null&&Number(v)>0);
   if(todo.length)h+='<div class="os-ws-pending"><i></i><span><strong>Cierre de '+esc(new Date(month+"-15").toLocaleDateString("es-ES",{month:"long"}))+' · '+todo.length+(todo.length===1?' cosa por hacer':' cosas por hacer')+'</strong></span><div>'+todo.map(([v,t,k])=>btn(t(v),"fint:"+k,"alt")).join("")+'</div></div>'}
  h+='<div class="os-fin-eyebrow"><span>GESTIÓN · TALLERES DEL MES</span><span>sin IVA y después de comisiones · mismos datos que la hoja Talleres</span></div>';
  h+='<div class="os-metrics os-cp-metrics">'+
@@ -564,8 +564,57 @@ function finGastosTop(month){
   return line("Instructoras",st,"+ ","turnos del OS")+((paidInstr||ap)?'<div class="os-fin-subline">'+(paidInstr?"Asociación "+eur(paidInstr)+(Math.abs(paidInstr-aje)>0.5?" frente a "+eur(aje)+" de sus turnos · diferencia "+eur(paidInstr-aje):" = sus turnos ✓"):"")+(ap?(paidInstr?" · ":"")+ap:"")+'</div>':'')})()+
     (Math.abs(diff)>0.5?line("Diferencia sin explicar",Math.abs(diff),diff>0?"+ ":"− ","detalle de facturas frente al total de Holded"):"")+
     '<div class="os-cp-chrow os-fin-total"><span>Gastos del mes</span><b>'+eur(total)+'</b></div>'+(run?'<p class="os-muted" style="font-size:12px;margin:8px 0 0">Última sincronización con Holded: '+esc(fmt(run.run_at))+'</p>':'')+'</div>';}}
+ state.gSum=state.gSum||{};state.gSum[month]={total,fixed,mkt,events,variable,pubAtt,pubVar,review,priv:priv.map(w=>w.session_id),privCost:Object.fromEntries(priv.map(w=>[w.session_id,sesCost(w)])),evRows:rows.filter(x=>x.cat==="Eventos privados").map(x=>({v:x.v,note:(g.rev.get(x.x.id)?.note||"")+" "+(x.x.description||"")}))};
  return h}
 function finHoldedLoad(){ if(state.holdedIncome===undefined){state.holdedIncome=null;Promise.all([db.rpc("os_holded_income_admin",{p_from:"2026-10-01"}),db.from("os_holded_exclusions").select("doc_reference,kind,reason")]).then(([r,x])=>{const ex=new Set((x.data||[]).filter(e=>e.kind==="income").map(e=>e.doc_reference));state.holdedExcluded=(r.data||[]).filter(l=>ex.has(l.doc_description));state.holdedIncome=r.error?[]:(r.data||[]).filter(l=>!ex.has(l.doc_description));if(r.error)console.warn("Holded ingresos:",r.error.message);render()});}}
+function finResultado(month){
+ const eur=v=>v==null?"—":Number(v).toLocaleString("es-ES",{style:"currency",currency:"EUR"});
+ const mk=v=>new Date(v).toLocaleDateString("sv-SE",{timeZone:"Europe/Madrid"}).slice(0,7);
+ const calc=m=>{finGastosTop(m);const gs=state.gSum?.[m];if(!gs)return null;
+  const ws=(state.workshops||[]).filter(w=>mk(w.starts_at)===m&&w.is_past&&w.status!=="cancelled");
+  const pub=ws.filter(w=>w.event_kind!=="private"),priv=ws.filter(w=>w.event_kind==="private");
+  const incOpen=pub.reduce((n,w)=>n+Number(w.billed_net||0),0);
+  const resNet=r=>{const p=comprasPaid(r);return p==null?0:p/1.21};
+  const evs=priv.map(w=>{const rs=state.reservations.filter(r=>r.session_id===w.session_id&&r.status==="confirmed");const name=String(w.title||"").split("·").pop().trim();const inc=rs.reduce((n,r)=>n+resNet(r),0);
+   const words=finNorm(name).split(/[^a-z]+/).filter(x=>x.length>3);const extra=(gs.evRows||[]).filter(x=>words.some(wd=>finNorm(x.note).includes(wd))).reduce((n,x)=>n+x.v,0);
+   const cost=(gs.privCost?.[w.session_id]||0)+extra;return {name,date:w.starts_at,att:Number(w.actual_attendees||0),inc,cost}});
+  const assigned=evs.reduce((n,x)=>n+x.cost,0);const unassigned=Math.max(0,gs.events-assigned);
+  const incEv=evs.reduce((n,x)=>n+x.inc,0);const income=incOpen+incEv;
+  const contrib=income-gs.variable-gs.events;const result=contrib-gs.fixed-gs.mkt;
+  return {gs,pub,evs,unassigned,incOpen,incEv,income,contrib,result,att:pub.reduce((n,w)=>n+Number(w.actual_attendees||0),0)}};
+ const c=calc(month);if(!c)return '<p class="os-muted">Cargando…</p>';
+ const pct=(a,b)=>b?Math.round(a*100/b)+" %":"—";
+ let h='<div class="os-fin-eyebrow"><span>RESULTADO DEL MES</span><span>sin IVA · ingresos que corresponden al mes menos lo gastado en él</span></div>';
+ h+='<div class="os-metrics os-cp-metrics">'+
+  '<div class="os-card os-cp-dark"><span class="os-muted">Resultado del mes</span><strong>'+eur(c.result)+'</strong><span class="os-muted">margen '+pct(c.result,c.income)+'</span></div>'+
+  '<div class="os-card"><span class="os-muted">Ingresos</span><strong>'+eur(c.income)+'</strong><span class="os-muted">después de comisiones</span></div>'+
+  '<div class="os-card"><span class="os-muted">Gastos</span><strong>'+eur(c.gs.total)+'</strong><span class="os-muted">los de la hoja Gastos</span></div>'+
+  '<div class="os-card"><span class="os-muted">Contribución</span><strong>'+eur(c.contrib)+'</strong><span class="os-muted">antes de local y marketing</span></div></div>';
+ const line=(k,v,sign,note,cls)=>'<div class="os-cp-chrow'+(cls?' '+cls:'')+'"><span>'+k+(note?' <span class="os-muted">· '+note+'</span>':'')+'</span><b>'+sign+eur(v)+'</b></div>';
+ const casc='<div class="os-card os-fin-bridge"><div class="os-cp-head"><h2>Cómo se llega al resultado</h2></div>'+
+  line("Ingresos de talleres abiertos",c.incOpen,"",c.pub.length+" talleres · después de IVA y comisiones")+line("Ingresos de eventos privados",c.incEv,"+ ",c.evs.map(x=>x.name).join(", "))+
+  line("Costes variables de talleres",c.gs.variable,"− ","materiales, instructoras y otros")+line("Costes de eventos privados",c.gs.events,"− ","")+
+  line("Contribución",c.contrib,"","margen "+pct(c.contrib,c.income),"os-fin-total")+
+  line("Local",c.gs.fixed,"− ","fijo")+line("Marketing",c.gs.mkt,"− ","")+
+  line("Resultado del mes",c.result,"","margen "+pct(c.result,c.income),"os-fin-total")+'</div>';
+ const perAtt=c.att?'<div class="os-card"><div class="os-cp-head"><h2>Por asistente</h2><span class="os-muted">talleres abiertos · '+c.att+' asistentes</span></div>'+
+  line("Ingreso por asistente",c.incOpen/c.att,"","")+line("Coste variable por asistente",c.gs.pubAtt?c.gs.pubVar/c.gs.pubAtt:0,"− ","materiales e instructoras")+
+  line("Contribución por asistente",(c.incOpen-(c.gs.pubAtt?c.gs.pubVar/c.gs.pubAtt*c.att:0))/c.att,"","antes de local y marketing","os-fin-total")+'</div>':'';
+ const evCard='<div class="os-card"><div class="os-cp-head"><h2>Eventos privados</h2><span class="os-muted">margen de cada evento</span></div>'+(c.evs.length?c.evs.map(x=>'<div class="os-fin-ev"><span><span class="os-fin-ename">'+esc(x.name)+'</span> <span class="os-muted">· '+esc(new Date(x.date).toLocaleDateString("es-ES",{day:"numeric",month:"short"}))+' · '+x.att+' personas</span></span><span>'+eur(x.inc)+' <span class="os-muted">− '+eur(x.cost)+'</span></span><b>'+eur(x.inc-x.cost)+'</b></div>').join("")+(c.unassigned>0.5?'<p class="os-muted" style="font-size:12px;margin:8px 0 0">'+eur(c.unassigned)+' de gastos de eventos sin asignar a un evento concreto.</p>':''):'<p class="os-muted">Sin eventos privados este mes.</p>')+'</div>';
+ h+=casc+'<div class="os-cp-two">'+perAtt+evCard+'</div>';
+ // mes a mes
+ const months=[];{const [y,m]=month.split("-").map(Number);for(let i=5;i>=0;i--){const d=new Date(y,m-1-i,1);const k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");if(k>="2026-10"){const x=calc(k);if(x)months.push([k,x.result,x.income])}}}
+ const mm=Math.max(1,...months.map(x=>Math.abs(x[1])));
+ const trend='<div class="os-card"><div class="os-cp-head"><h2>Mes a mes</h2><span class="os-muted">resultado del mes</span></div><div class="os-fin-cols">'+months.map(([k,v,i])=>'<div title="Ingresos '+eur(i)+'"><small>'+Math.round(v).toLocaleString("es-ES")+' €</small><i style="height:'+Math.max(2,Math.round(Math.abs(v)*60/mm))+'px"'+(k===month?' class="on"':'')+(v<0?' data-neg':'')+'></i><span>'+new Date(k+"-15").toLocaleDateString("es-ES",{month:"short"})+'</span></div>').join("")+'</div></div>';
+ // Holded
+ finHoldedLoad();const p=(state.holdedPnl||[]).find(x=>String(x.period).slice(0,7)===month);let hold='';
+ if(p){const g=finGData();const exI=(state.holdedExcluded||[]).filter(x=>String(x.entry_date).slice(0,7)===month).reduce((n,x)=>n+Number(x.credit||0)-Number(x.debit||0),0);const exE=(state.expenses||[]).filter(x=>x.source==="holded"&&(x.accounting_period||x.invoice_date||"").slice(0,7)===month&&g.rev.get(x.id)?.category==="Excluido").reduce((n,x)=>n+Number(x.base_amount??x.total_amount??0),0);
+  const hi=Number(p.revenue)-exI,he=Number(p.expenses)-exE,hr=hi-he;
+  hold='<div class="os-card os-fin-bridge"><div class="os-cp-head"><h2>Frente a Holded</h2><span class="os-muted">sin los apuntes que se compensan</span></div>'+
+   line("Resultado en Holded",hr,"","ingresos "+eur(hi)+" − gastos "+eur(he))+line("Resultado de gestión",c.result,"","")+line("Diferencia",Math.abs(c.result-hr),c.result-hr>=0?"+ ":"− ","","os-fin-total")+
+   '<p class="os-muted" style="font-size:12px;margin:8px 0 0">Holded cuenta los ingresos cuando llega el dinero y los gastos cuando se compra; aquí cuentan cuando se hace el taller y cuando se consume. Ingresos: Holded '+eur(hi)+' frente a '+eur(c.income)+'. Gastos: Holded '+eur(he)+' frente a '+eur(c.gs.total)+'. El detalle está en las comprobaciones de Ventas y en «De Holded al OS» de Gastos.</p></div>';}
+ h+='<div class="os-cp-two">'+trend+hold+'</div>';
+ return h}
 function finHoldedChecks(month,prevM,c){
  if(state.mode!=="live"||!admin())return "";
  if(state.finStatements===undefined){state.finStatements=null;Promise.all([db.from("os_finance_processor_monthly_statements").select("period,provider,charges_gross,fee_total,payouts_total,balance_open,balance_close").limit(200),db.from("atrapalo_booking_ledger").select("booking_name,seats,original_session_at,actual_session_at,booking_status,gross_amount").limit(2000),db.from("os_shopify_payments_payouts").select("issued_at,status,net").limit(1000),db.from("os_shopify_payments_transactions").select("transaction_date,type,amount,fee,net").limit(5000),db.from("os_shopify_payments_balance").select("amount,synced_at").limit(1)]).then(([a,b,p,t,bl])=>{state.finStatements=a.error?[]:a.data||[];state.finAtrLedger=b.error?[]:b.data||[];state.spPayouts=p.error?null:p.data||[];state.spTx=t.error?null:t.data||[];state.spBalance=bl.error?null:(bl.data||[])[0]||null;render()})}
@@ -845,7 +894,7 @@ function financePage(){
   '<div class="lv-panel lv-section"><div class="lv-eyebrow">CLASIFICACIÓN DE COSTES</div><h3>¿Qué parte corresponde a compras de stock?</h3>'+typeSummary+'<div class="lv-caption">Desde noviembre de 2026 se muestra una clasificación orientativa. Las compras no equivalen automáticamente a material consumido.</div></div>'+
   '<div class="lv-panel lv-section"><div class="lv-toolbar"><div><div class="lv-eyebrow">TRAZABILIDAD</div><h3>Facturas y asientos</h3></div><div>'+btn("Sincronizar facturas Holded","holded-sync","alt")+'</div></div>'+(month>="2026-11"?typeOptions:"")+'<p class="lv-caption">Detalle procedente de los asientos de Holded. Las facturas se utilizan para desglosar conceptos, sin duplicar importes.</p>'+splitNote+'<div class="os-tablewrap"><table class="os-table"><thead><tr><th>Fecha</th><th>Proveedor y factura</th><th>Concepto</th><th>Categoría / subcategoría</th><th>Tipo</th><th>Sin IVA</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+(entries.length?"":'<p class="lv-caption">Sin asientos importados para este mes.</p>')+'</div>'+behaviorPanel+trendPanel+reviewPanel+'</div>';
   }
- body=finGastosTop(state.financeMonth||madridMonth());}else if(tab==="result"){
+ body=finGastosTop(state.financeMonth||madridMonth());}else if(tab==="result"){body=finResultado(state.financeMonth||madridMonth())}else if(tab==="result_old"){
   const month=state.financeMonth||madridMonth();
   const ref=(state.financeReferences||[]).find(x=>String(x.period).slice(0,7)===month);
   if(month<"2026-10"){const historical=(state.expenses||[]).filter(x=>x.source==="holded").filter(x=>(x.accounting_period||x.invoice_date||"").slice(0,7)===month);const net=historical.reduce((s,x)=>s+Number(x.base_amount||0),0);const eur0=n=>Number(n||0).toLocaleString("es-ES",{style:"currency",currency:"EUR"});const hist='<div class="os-card"><h3>Resultado histórico simplificado · '+esc(month)+'</h3><label>Mes <input type="month" id="finance-month" value="'+esc(month)+'" min="2026-01" max="2030-12"></label><p class="os-muted">Datos anteriores a octubre: sin revisión de facturas individuales ni cierres pendientes. Los documentos permanecen archivados en Supabase.</p><div class="os-metrics"><div class="os-card"><span class="os-muted">Ingresos</span><h2>—</h2><p class="os-muted">Sin referencia mensual validada</p></div><div class="os-card"><span class="os-muted">Gastos documentados (base sin IVA)</span><h2>'+eur0(net)+'</h2><p class="os-muted">Parcial: '+historical.length+' documentos</p></div><div class="os-card"><span class="os-muted">Beneficio</span><h2>—</h2><p class="os-muted">Pendiente de totales fiables</p></div></div></div>';return label("Finanzas","Histórico simplificado hasta septiembre de 2026",btn("Estado del sistema","nav:system","alt"))+nav+hist;}
@@ -961,7 +1010,7 @@ function financePage(){
   const ticket=Number(settings.default_ticket_gross??38.99),vat=100*Number(settings.vat_rate??.21),margin=100*Number(settings.target_margin??.35);
   body='<div class="os-banner">Simulación con costes editables. Personal estimado a 35 € por monitora y dos monitoras desde 12 asistentes.</div>'+[['Evento privado',[['ev-att','Asistentes',15],['ev-price','Precio por persona sin IVA',40],['ev-mat','Materiales por persona',3],['ev-extra','Catering por persona',6],['ev-venue','Alquiler y otros costes fijos',0],['ev-margin','Margen objetivo (%)',margin]],'ev-out'],['Descuentos',[['dc-price','Precio entrada con IVA',ticket],['dc-vat','IVA (%)',vat],['dc-cost','Coste variable por plaza',3],['dc-discount','Descuento (%)',10],['dc-before','Plazas sin descuento',10],['dc-after','Plazas con descuento',14],['dc-fixed','Costes fijos de sesión',0]],'dc-out'],['Punto de equilibrio',[['be-price','Precio entrada con IVA',ticket],['be-vat','IVA (%)',vat],['be-var','Coste variable por plaza',3],['be-fixed','Costes fijos mensuales',1428.67],['be-sessions','Talleres mensuales',12],['be-cap','Capacidad por taller',18],['be-goal','Beneficio objetivo',2000]],'be-out']].map(([title,fields,out])=>'<div class="os-card"><h3>'+title+'</h3><div class="os-metrics" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">'+fields.map(([id,label,value])=>'<label class="os-field">'+label+'<input data-fin-calc id="'+id+'" type="number" min="0" step="any" value="'+value+'"></label>').join('')+'</div><div id="'+out+'" class="os-banner"></div></div>').join('');
  }
- if(tab==="result")body+=financeClosePanel(state.financeMonth||madridMonth());
+ if(false)body+=financeClosePanel(state.financeMonth||madridMonth());
  if(tab==="cash")body+=financeInstructorPayables(state.financeMonth||madridMonth());
  if(tab==="income"||tab==="reconcile")body+=financeCoveragePanel(state.financeMonth||madridMonth());
  return label("Finanzas","Gestión de talleres y contabilidad, por separado",'<input id="finance-month" type="month" value="'+esc(state.financeMonth||madridMonth())+'" min="2026-01" max="2030-12">')+

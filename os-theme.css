@@ -708,3 +708,7 @@ html[data-sc] .os-fin-bridge .os-cp-chrow b{white-space:nowrap}
 html[data-sc] .os-fin-subline{font-size:12px;color:var(--muted);padding:0 0 9px 14px;margin-top:-4px}
 html[data-sc] .os-metrics.os-cp-metrics>.os-card strong{font-size:clamp(22px,2.3vw,34px)!important;white-space:nowrap}
 html[data-sc] .os-metrics.os-cp-metrics>.os-card{min-width:0;overflow:hidden}
+html[data-sc] .os-fin-ev{display:grid;grid-template-columns:minmax(0,1fr) auto 90px;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--linen);font-size:13px}
+html[data-sc] .os-fin-ev b{font-weight:500;text-align:right}
+html[data-sc] .os-fin-cols i[data-neg]{background:#A8432F!important}
+html[data-sc] .os-fin-bridge+.os-cp-two{margin-top:14px}
