@@ -764,3 +764,17 @@ html[data-sc] .os-cp-list+.os-cp-list{margin-top:14px}
 html[data-sc] .os-aro-line{grid-template-columns:minmax(150px,1fr) 160px auto!important}
 html[data-sc] .os-aro-line .os-inv-now{font:500 20px var(--serif);text-align:left}
 @media (max-width:750px){html[data-sc] .os-aro-line{grid-template-columns:1fr auto!important}}
+html[data-sc] .os-aro-wrap{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+html[data-sc] .os-aro-group{margin:0!important}
+html[data-sc] .os-aro-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:6px}
+html[data-sc] .os-aro-tile{display:flex;flex-direction:column;gap:6px;padding:12px;border:1px solid var(--line);border-radius:14px;background:#FBF9F6}
+html[data-sc] .os-aro-tile.low{border-color:#E3B4A9;background:#FBEDEA}
+html[data-sc] .os-aro-name{border:0;background:none;padding:0;text-align:left;cursor:pointer;font:400 15px var(--serif);color:var(--ink);line-height:1.2}
+html[data-sc] .os-aro-q{display:flex;align-items:baseline;gap:5px}
+html[data-sc] .os-aro-q b{font:500 26px var(--serif);line-height:1}
+html[data-sc] .os-aro-q span{font-size:12px;color:var(--muted)}
+html[data-sc] .os-aro-ok{font-size:11px;color:#4B5341;min-height:18px}
+html[data-sc] .os-aro-tile .os-fin-tag{width:max-content}
+html[data-sc] .os-aro-btns{display:flex;gap:4px;margin-top:auto}
+html[data-sc] .os-aro-btns .os-mini{flex:1;padding:0 4px}
+@media (max-width:1100px){html[data-sc] .os-aro-wrap{grid-template-columns:1fr}}
