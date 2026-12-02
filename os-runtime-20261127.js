@@ -504,12 +504,17 @@ function finGastosTop(month){
   '<div class="os-card"><span class="os-muted">Compras para el almacén</span><strong>'+eur(stock)+'</strong><span class="os-muted">no cuentan como gasto del mes</span></div>'+
   '<div class="os-card"><span class="os-muted">Por revisar</span><strong>'+review+'</strong><span class="os-muted">gastos sin confirmar</span></div></div>';
  const catCard='<div class="os-card"><div class="os-cp-head"><h2>En qué se va el dinero</h2></div>'+list.map(([k,v])=>{const b=budgets.get(k);const over=b&&v>b;return '<div class="os-cp-acq os-fin-cat os-fin-bud"><span>'+esc(k)+' <small>'+src(k)+'</small></span><span class="os-cp-track"><i style="width:'+Math.round(v*100/mx)+'%"'+(over?' class="over"':'')+'></i>'+''+'</span><span><b>'+eur(v)+'</b><br><small>'+(total?Math.round(v*100/total):0)+' %</small></span></div>'}).join("")+'</div>';
- const fixed=cats["Local"]||0,mkt=cats["Marketing"]||0,variable=total-fixed-mkt;
- const months=[];{const [y,m]=month.split("-").map(Number);for(let i=5;i>=0;i--){const d=new Date(y,m-1-i,1);const k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");months.push([k,monthTotal(k)])}}
+ const fixed=cats["Local"]||0,mkt=cats["Marketing"]||0;
+ const priv=ws(month).filter(w=>w.event_kind==="private"),pub=ws(month).filter(w=>w.event_kind!=="private");
+ const sesCost=w=>(g.cons.has(w.session_id)?g.cons.get(w.session_id):perAtt*Number(w.actual_attendees||0))+Number(w.staff_cost||0);
+ const events=(cats["Eventos privados"]||0)+priv.reduce((n,w)=>n+sesCost(w),0);
+ const variable=total-fixed-mkt-events;
+ const pubAtt=pub.reduce((n,w)=>n+Number(w.actual_attendees||0),0),pubVar=pub.reduce((n,w)=>n+sesCost(w),0);
+ const months=[];{const [y,m]=month.split("-").map(Number);for(let i=5;i>=0;i--){const d=new Date(y,m-1-i,1);const k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");if(k>="2026-10")months.push([k,monthTotal(k)])}}
  const mm=Math.max(1,...months.map(x=>x[1]));
- const fx='<div class="os-card"><div class="os-cp-head"><h2>Fijos y variables</h2></div><div class="os-cp-stack"><i class="c1" style="width:'+(total?fixed*100/total:0)+'%"></i><i class="c0" style="width:'+(total?variable*100/total:0)+'%"></i><i class="c3" style="width:'+(total?mkt*100/total:0)+'%"></i></div>'+
-  [["c1","Fijos","local",fixed],["c0","Variables","materiales, instructoras y otros",variable],["c3","Marketing","publicidad",mkt]].map(([c,k,n,v])=>'<div class="os-cp-chrow"><span><i class="'+c+'"></i>'+k+' <span class="os-muted">· '+n+'</span></span><b>'+eur(v)+'</b></div>').join("")+
-  '<div class="os-fin-eyebrow" style="margin-top:12px"><span>ÚLTIMOS 6 MESES</span></div><div class="os-fin-cols">'+months.map(([k,v])=>'<div title="'+eur(v)+'"><i style="height:'+Math.round(v*60/mm)+'px"'+(k===month?' class="on"':'')+'></i><span>'+new Date(k+"-15").toLocaleDateString("es-ES",{month:"short"})+'</span></div>').join("")+'</div></div>';
+ const fx='<div class="os-card"><div class="os-cp-head"><h2>Fijos y variables</h2></div><div class="os-cp-stack"><i class="c1" style="width:'+(total?fixed*100/total:0)+'%"></i><i class="c0" style="width:'+(total?variable*100/total:0)+'%"></i><i class="c2" style="width:'+(total?events*100/total:0)+'%"></i><i class="c3" style="width:'+(total?mkt*100/total:0)+'%"></i></div>'+
+  [["c1","Fijos","local",fixed],["c0","Variables de talleres","materiales, instructoras y otros",variable],["c2","Eventos privados","sus gastos, materiales e instructoras",events],["c3","Marketing","publicidad",mkt]].map(([c,k,n,v])=>'<div class="os-cp-chrow"><span><i class="'+c+'"></i>'+k+' <span class="os-muted">· '+n+'</span></span><b>'+eur(v)+'</b></div>').join("")+
+  (pubAtt?'<div class="os-fin-peratt"><span>Coste variable por asistente</span><b>'+eur(pubVar/pubAtt)+'</b><small>materiales e instructoras de talleres abiertos · '+pubAtt+' asistentes</small></div>':'')+'<div class="os-fin-eyebrow" style="margin-top:12px"><span>MES A MES</span></div><div class="os-fin-cols">'+months.map(([k,v])=>'<div title="'+eur(v)+'"><i style="height:'+Math.round(v*60/mm)+'px"'+(k===month?' class="on"':'')+'></i><span>'+new Date(k+"-15").toLocaleDateString("es-ES",{month:"short"})+'</span></div>').join("")+'</div></div>';
  h+='<div class="os-cp-two os-fin-two">'+catCard+fx+'</div>';
  const flt=state.gFilter||"all";
  const items=rows.map(r=>({id:r.x.id,d:r.x.invoice_date||r.x.accounting_period,p:r.x.supplier||r.x.description,c:g.mats.get(r.x.id)||(r.x.description&&r.x.description!==r.x.supplier?r.x.description:""),cat:r.cat,ok:r.ok,how:r.how,v:r.v}));
