@@ -581,12 +581,15 @@ function finResultado(month){
   const assigned=evs.reduce((n,x)=>n+x.cost,0);const unassigned=Math.max(0,gs.events-assigned);
   const incEv=evs.reduce((n,x)=>n+x.inc,0);const income=incOpen+incEv;
   const contrib=income-gs.variable-gs.events;const result=contrib-gs.fixed-gs.mkt;
-  return {gs,pub,evs,unassigned,incOpen,incEv,income,contrib,result,att:pub.reduce((n,w)=>n+Number(w.actual_attendees||0),0)}};
+  const sesM=new Set(ws.map(w=>w.session_id));const grossCorr=state.reservations.filter(r=>r.status==="confirmed"&&sesM.has(r.session_id)).reduce((n,r)=>n+resNet(r),0);
+  const vatOut=grossCorr*0.21;const g0=finGData();const vatIn=(state.expenses||[]).filter(x=>x.source==="holded"&&(x.accounting_period||x.invoice_date||"").slice(0,7)===m&&g0.rev.get(x.id)?.category!=="Excluido").reduce((n,x)=>n+Number(x.vat_amount||0),0);
+  const tax=Math.max(0,result)*0.25;
+  return {gs,pub,evs,unassigned,incOpen,incEv,income,contrib,result,tax,after:result-tax,vatOut,vatIn,grossCorr,att:pub.reduce((n,w)=>n+Number(w.actual_attendees||0),0)}};
  const c=calc(month);if(!c)return '<p class="os-muted">Cargando…</p>';
  const pct=(a,b)=>b?Math.round(a*100/b)+" %":"—";
  let h='<div class="os-fin-eyebrow"><span>RESULTADO DEL MES</span><span>sin IVA · ingresos que corresponden al mes menos lo gastado en él</span></div>';
  h+='<div class="os-metrics os-cp-metrics">'+
-  '<div class="os-card os-cp-dark"><span class="os-muted">Resultado del mes</span><strong>'+eur(c.result)+'</strong><span class="os-muted">margen '+pct(c.result,c.income)+'</span></div>'+
+  '<div class="os-card os-cp-dark"><span class="os-muted">Resultado del mes</span><strong>'+eur(c.after)+'</strong><span class="os-muted">después de impuestos · antes '+eur(c.result)+'</span></div>'+
   '<div class="os-card"><span class="os-muted">Ingresos</span><strong>'+eur(c.income)+'</strong><span class="os-muted">después de comisiones</span></div>'+
   '<div class="os-card"><span class="os-muted">Gastos</span><strong>'+eur(c.gs.total)+'</strong><span class="os-muted">los de la hoja Gastos</span></div>'+
   '<div class="os-card"><span class="os-muted">Contribución</span><strong>'+eur(c.contrib)+'</strong><span class="os-muted">antes de local y marketing</span></div></div>';
@@ -596,7 +599,14 @@ function finResultado(month){
   line("Costes variables de talleres",c.gs.variable,"− ","materiales, instructoras y otros")+line("Costes de eventos privados",c.gs.events,"− ","")+
   line("Contribución",c.contrib,"","margen "+pct(c.contrib,c.income),"os-fin-total")+
   line("Local",c.gs.fixed,"− ","fijo")+line("Marketing",c.gs.mkt,"− ","")+
-  line("Resultado del mes",c.result,"","margen "+pct(c.result,c.income),"os-fin-total")+'</div>';
+  line("Resultado antes de impuestos",c.result,"","margen "+pct(c.result,c.income),"os-fin-total")+
+  line("Impuesto de Sociedades",c.tax,"− ","25 % · a través de la AJE")+
+  line("Resultado después de impuestos",c.after,"","margen "+pct(c.after,c.income),"os-fin-total")+'</div>'+
+  '<div class="os-card os-fin-bridge"><div class="os-cp-head"><h2>IVA del mes</h2><span class="os-muted">informativo · no es ingreso ni gasto</span></div>'+
+  line("IVA cobrado en ventas",c.vatOut,"","21 % de "+eur(c.grossCorr)+" (talleres y eventos del mes, antes de comisiones)")+
+  line("IVA pagado en compras",c.vatIn,"− ","facturas de Holded del mes")+
+  line("IVA a ingresar (estimado)",c.vatOut-c.vatIn,"","se liquida cada trimestre","os-fin-total")+
+  '<p class="os-muted" style="font-size:12px;margin:8px 0 0">Estimación: Hacienda toma la fecha de cada factura, no la del taller. Confírmalo con la gestoría.</p></div>';
  const perAtt=c.att?'<div class="os-card"><div class="os-cp-head"><h2>Por asistente</h2><span class="os-muted">talleres abiertos · '+c.att+' asistentes</span></div>'+
   line("Ingreso por asistente",c.incOpen/c.att,"","")+line("Coste variable por asistente",c.gs.pubAtt?c.gs.pubVar/c.gs.pubAtt:0,"− ","materiales e instructoras")+
   line("Contribución por asistente",(c.incOpen-(c.gs.pubAtt?c.gs.pubVar/c.gs.pubAtt*c.att:0))/c.att,"","antes de local y marketing","os-fin-total")+'</div>':'';
