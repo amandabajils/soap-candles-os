@@ -446,7 +446,7 @@ function finStripeSub(month,lines,g,c,sub,o){
  const why="Con IVA. Shopify Payments del mes: saldo inicial "+c.eur(open)+" + cobros "+c.eur(charges)+" − comisión "+c.eur(fee)+(refunds?" − reembolsos "+c.eur(-refunds):"")+(Math.abs(adj)>0.005?" + ajustes "+c.eur(adj):"")+" − enviado al banco "+c.eur(open+charges-fee+refunds+adj-close)+" = "+c.eur(close)+" pendiente en Shopify (llegará el mes que viene). Pagos al banco del mes: "+c.eur(bank)+(notYet.length?" · "+notYet.length+" aún no apuntado en Holded ("+c.eur(notYetSum)+", "+notYet.map(x=>new Date(x.issued_at).toLocaleDateString("es-ES")).join(", ")+")":"")+".";
  return sub("Shopify Payments ↔ banco",st,why,expect/1.21,g.stripe);
 }
-const GASTO_CATS=["Local","Compra para el almacén","Vino y limpieza","Menaje y equipamiento","Consumibles","Decoración","Eventos privados","Marketing","Comisiones y plataformas","Otros"];
+const GASTO_CATS=["Local","Compra para el almacén","Vino y limpieza","Menaje y equipamiento","Consumibles","Decoración","Eventos privados","Pago a instructoras","Marketing","Comisiones y plataformas","Otros"];
 function finSupKey(x){const t=finNorm(x.supplier||x.description||"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();return t.slice(0,60)}
 function finGData(){
  if(state.gData===undefined&&state.mode==="live"&&admin()){state.gData=null;Promise.all([db.from("os_expense_reviews").select("expense_id,category,reviewed_at,note"),db.from("os_expense_supplier_rules").select("supplier_key,category"),db.rpc("os_session_material_costs_admin"),db.rpc("os_expense_materials_admin"),db.rpc("os_holded_expense_lines_admin",{p_from:"2026-10-01"})]).then(([r,u,c,m,l])=>{state.gData={lines:l.data||[],rev:new Map((r.data||[]).map(x=>[x.expense_id,x])),rules:new Map((u.data||[]).map(x=>[x.supplier_key,x.category])),cons:new Map((c.data||[]).map(x=>[x.session_id,Number(x.total_cost)])),mats:new Map((m.data||[]).map(x=>[x.expense_id,x.materials]))};render()})}
@@ -456,6 +456,7 @@ function finExpCat(x,g){
  g=g||finGData();const r=g.rev.get(x.id);if(r)return {cat:r.category,ok:true,how:"confirmado"};
  const rule=g.rules.get(finSupKey(x));if(rule)return {cat:rule,ok:!!x.ledgerOnly,how:"regla del proveedor"};
  if(g.mats.has(x.id))return {cat:"Compra para el almacén",ok:false,how:"vinculado al inventario"};
+ if(/talleres soapandcandles/.test(finNorm(x.description||"")))return {cat:"Pago a instructoras",ok:true,how:"automático"};
  const t=finNorm([x.supplier,x.description,x.subcategory].join(" ")),c=x.category;
  if(c==="local"||/alquiler|suplidos|gran via 69/.test(t))return {cat:"Local",ok:false,how:"automático"};
  if(c==="marketing"||/facebk|meta platforms|google ads/.test(t))return {cat:"Marketing",ok:false,how:"automático"};
@@ -509,9 +510,9 @@ function finGastosTop(month){
  const perAtt=withC.length?withC.reduce((n,w)=>n+g.cons.get(w.session_id),0)/withC.reduce((n,w)=>n+Number(w.actual_attendees),0):0;
  const consOf=m=>{let real=0,est=0,nEst=0;ws(m).forEach(w=>{if(g.cons.has(w.session_id))real+=g.cons.get(w.session_id);else if(Number(w.actual_attendees)>0){est+=perAtt*Number(w.actual_attendees);nEst++}});return {real,est,nEst}};
  const staff=m=>ws(m).reduce((n,w)=>n+Number(w.staff_cost||0),0);
- const monthTotal=m=>{const rows=exp(m);let t=0;rows.forEach(x=>{const k=finExpCat(x,g).cat;if(k!=="Compra para el almacén"&&k!=="Excluido")t+=base(x)});const c=consOf(m);return t+c.real+c.est+staff(m)};
+ const monthTotal=m=>{const rows=exp(m);let t=0;rows.forEach(x=>{const k=finExpCat(x,g).cat;if(k!=="Compra para el almacén"&&k!=="Excluido"&&k!=="Pago a instructoras")t+=base(x)});const c=consOf(m);return t+c.real+c.est+staff(m)};
  const allRows=exp(month).map(x=>({x,...finExpCat(x,g),v:base(x)}));const rows=allRows.filter(r=>r.cat!=="Excluido");const excl=allRows.filter(r=>r.cat==="Excluido");
- const cats={};rows.forEach(r=>{if(r.cat!=="Compra para el almacén")cats[r.cat]=(cats[r.cat]||0)+r.v});
+ const cats={};rows.forEach(r=>{if(r.cat!=="Compra para el almacén"&&r.cat!=="Pago a instructoras")cats[r.cat]=(cats[r.cat]||0)+r.v});const paidInstr=rows.filter(r=>r.cat==="Pago a instructoras").reduce((n,r)=>n+r.v,0);
  const cons=consOf(month),st=staff(month);const consT=cons.real+cons.est;
  if(consT)cats["Materiales consumidos"]=consT;if(st)cats["Personal · instructoras"]=st;
  const stock=rows.filter(r=>r.cat==="Compra para el almacén").reduce((n,r)=>n+r.v,0);
@@ -544,19 +545,19 @@ function finGastosTop(month){
  const items=rows.map(r=>({id:r.x.ledgerOnly?null:r.x.id,ref:r.x.document_reference,d:r.x.invoice_date||r.x.accounting_period,p:finShortName(r.x),c:g.rev.get(r.x.id)?.note||g.mats.get(r.x.id)||"",cat:r.cat,ok:r.ok,v:r.v}));
  ws(month).filter(w=>Number(w.staff_cost)>0).forEach(w=>items.push({d:w.starts_at,p:(w.instructor||"Instructoras"),c:"Taller del "+new Date(w.starts_at).toLocaleDateString("es-ES",{day:"numeric",month:"short"})+(w.event_kind==="private"?" · evento privado":""),cat:"Personal · instructoras",ok:true,v:Number(w.staff_cost)}));
  ws(month).forEach(w=>{const real=g.cons.has(w.session_id);const v=real?g.cons.get(w.session_id):perAtt*Number(w.actual_attendees||0);if(v>0)items.push({d:w.starts_at,p:"Taller del "+new Date(w.starts_at).toLocaleDateString("es-ES",{day:"numeric",month:"short"}),c:(real?"según inventario":"estimado: "+Number(w.actual_attendees||0)+" asistentes")+(w.event_kind==="private"?" · evento privado":""),cat:"Materiales consumidos",ok:true,v})});
- const groupsOrder=[...order,"Compra para el almacén"];const shown=items.filter(x=>!onlyRev||!x.ok);
+ const groupsOrder=[...order,"Compra para el almacén","Pago a instructoras"];const shown=items.filter(x=>!onlyRev||!x.ok);
  const rowHtml=x=>{const edit=state.gEdit===x.id;const catCell=!x.id?'':(!x.ok||edit?'<select class="os-fin-catsel" data-exp="'+x.id+'" aria-label="Categoría">'+GASTO_CATS.map(k=>'<option'+(k===x.cat?' selected':'')+'>'+k+'</option>').join("")+'</select>':'<button type="button" class="os-fin-tag os-fin-tagbtn" data-key="gedit:'+x.id+'" title="Cambiar categoría">'+esc(x.cat)+'</button>');
   return '<div class="os-fin-exp2'+(x.ok?'':' pend')+'"><span class="os-muted">'+esc(new Date(x.d).toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit"}))+'</span><span><span class="os-fin-ename">'+esc(x.p)+'</span>'+(x.c?' <span class="os-muted">· '+esc(x.c)+'</span>':'')+(x.ref?'<br><small class="os-fin-ref">'+esc(x.ref)+'</small>':'')+(x.id?' <button type="button" class="os-fin-notebtn" data-key="gnote:'+x.id+'" title="Editar qué es">✎</button>':'')+'</span><span>'+catCell+'</span><span>'+(x.id&&!x.ok?'<button type="button" class="os-fin-okbtn" data-key="gok:'+x.id+'">Correcto</button>':'')+'</span><b>'+eur(x.v)+'</b></div>'};
  h+='<div class="os-card os-cp-list"><div class="os-cp-head" style="padding-top:8px"><h2>Gastos del mes</h2><span class="os-cp-filters" style="margin:0"><button type="button" class="os-cp-chip'+(onlyRev?'':' on')+'" data-key="gflt:all">Todos</button><button type="button" class="os-cp-chip'+(onlyRev?' on':'')+'" data-key="gflt:rev">Por revisar ('+review+')</button></span></div>'+
-  groupsOrder.map(k=>{const l=shown.filter(x=>x.cat===k).sort((p,q)=>String(q.d).localeCompare(String(p.d)));if(!l.length)return "";const t=l.reduce((n,x)=>n+x.v,0);const st=k==="Compra para el almacén";
-   return '<details class="os-fin-group"'+(onlyRev||state.gOpen?.[k]?' open':'')+' data-gk="'+esc(k)+'"><summary><span>'+esc(k)+' <small>'+l.length+'</small></span><b>'+eur(t)+(st?' <small>no cuenta en el mes</small>':'')+'</b></summary>'+l.map(rowHtml).join("")+'</details>'}).join("")+
+  groupsOrder.map(k=>{const l=shown.filter(x=>x.cat===k).sort((p,q)=>String(q.d).localeCompare(String(p.d)));if(!l.length)return "";const t=l.reduce((n,x)=>n+x.v,0);const st=k==="Compra para el almacén"||k==="Pago a instructoras";
+   return '<details class="os-fin-group"'+(onlyRev||state.gOpen?.[k]?' open':'')+' data-gk="'+esc(k)+'"><summary><span>'+esc(k)+' <small>'+l.length+'</small></span><b>'+eur(t)+(st?' <small>'+(k==="Pago a instructoras"?"no cuenta: se cuenta por turnos":"no cuenta en el mes")+'</small>':'')+'</b></summary>'+l.map(rowHtml).join("")+'</details>'}).join("")+
   (shown.length?'':'<p class="os-muted">No hay gastos con este filtro.</p>')+'</div>';
  if(excl.length)h+='<p class="os-muted" style="font-size:12px">No cuentan: '+excl.map(r=>esc(r.x.supplier||r.x.description)+' ('+eur(r.v)+')').join(", ")+' · se compensa con su ingreso en Holded, que tampoco cuenta.</p>';
  {const p=(state.holdedPnl||[]).find(x=>String(x.period).slice(0,7)===month);const exS=excl.reduce((n,r)=>n+r.v,0);
-  if(p){const hT=Number(p.expenses);const calc=hT-exS-stock+consT+st;const diff=total-calc;const run=(state.holdedRuns||[])[0];
+  if(p){const hT=Number(p.expenses);const calc=hT-exS-stock-paidInstr+consT+st;const diff=total-calc;const run=(state.holdedRuns||[])[0];
    const line=(k,v,sign,note)=>'<div class="os-cp-chrow"><span>'+k+(note?' <span class="os-muted">· '+note+'</span>':'')+'</span><b>'+sign+eur(v)+'</b></div>';
    h+='<div class="os-card os-fin-bridge"><div class="os-cp-head"><h2>De Holded al OS</h2><span class="os-muted">cómo se pasa de lo contable a lo gastado en el mes</span></div>'+
-    line("Gastos en Holded",hT,"","sin IVA, etiqueta soapandcandles")+(exS?line("Apuntes que se compensan",exS,"− ",excl.map(r=>finShortName(r.x)).join(", ")):"")+line("Compras para el almacén",stock,"− ","cuentan cuando se consumen")+line("Materiales consumidos",consT,"+ ","inventario"+(cons.nEst?" y estimación":""))+line("Instructoras",st,"+ ","OS")+
+    line("Gastos en Holded",hT,"","sin IVA, etiqueta soapandcandles")+(exS?line("Apuntes que se compensan",exS,"− ",excl.map(r=>finShortName(r.x)).join(", ")):"")+line("Compras para el almacén",stock,"− ","cuentan cuando se consumen")+(paidInstr?line("Pago a instructoras facturado",paidInstr,"− ","se cuenta por turnos"):"")+line("Materiales consumidos",consT,"+ ","inventario"+(cons.nEst?" y estimación":""))+line("Instructoras",st,"+ ","turnos del OS"+(paidInstr?" · facturado "+eur(paidInstr)+(Math.abs(paidInstr-st)>0.5?", diferencia "+eur(paidInstr-st):""):""))+
     (Math.abs(diff)>0.5?line("Diferencia sin explicar",Math.abs(diff),diff>0?"+ ":"− ","detalle de facturas frente al total de Holded"):"")+
     '<div class="os-cp-chrow os-fin-total"><span>Gastos del mes</span><b>'+eur(total)+'</b></div>'+(run?'<p class="os-muted" style="font-size:12px;margin:8px 0 0">Última sincronización con Holded: '+esc(fmt(run.run_at))+'</p>':'')+'</div>';}}
  return h}
