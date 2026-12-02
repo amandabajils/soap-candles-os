@@ -732,3 +732,11 @@ html[data-sc] .os-caja-row b.pos{color:#4B5341}
 html[data-sc] .os-caja-row b.neg{color:#7A4F2E}
 html[data-sc] .os-fin-old{margin-top:16px}
 html[data-sc] .os-fin-old>summary{cursor:pointer;font:400 17px var(--serif);padding:4px 0}
+html[data-sc] .os-inv-period{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 14px}
+html[data-sc] .os-inv-period .os-cp-period{margin:0}
+html[data-sc] .os-inv-sup{margin-top:6px}
+html[data-sc] .os-inv-buy{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:9px 0 9px 12px;border-top:1px solid var(--linen);border-left:3px solid var(--sand);font-size:13px}
+html[data-sc] .os-inv-buy.short{border-left-color:#A8432F}
+html[data-sc] .os-inv-buy b{font-weight:500;white-space:nowrap}
+html[data-sc] .os-inv-buy .os-btn{min-height:32px!important;font-size:12px!important}
+@media (max-width:750px){html[data-sc] .os-inv-buy{grid-template-columns:1fr auto}html[data-sc] .os-inv-buy>span:last-child{grid-column:1/-1}}
