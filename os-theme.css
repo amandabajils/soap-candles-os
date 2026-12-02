@@ -723,3 +723,6 @@ html[data-sc] .os-tf-head{cursor:default;font:400 10.5px var(--sans);letter-spac
 html[data-sc] .os-tf-head:hover{background:none}
 html[data-sc] .os-tf-warn{color:var(--clay)!important}
 @media (max-width:750px){html[data-sc] .os-tf-row{grid-template-columns:1fr auto;row-gap:2px}html[data-sc] .os-tf-row>span:nth-child(3),html[data-sc] .os-tf-row>span:nth-child(4),html[data-sc] .os-tf-row>span:nth-child(5){display:none}html[data-sc] .os-tf-head{display:none}}
+html[data-sc] .os-tf-row{grid-template-columns:minmax(120px,1.2fr) minmax(80px,1fr) 80px 90px 90px 90px 90px 90px!important}
+html[data-sc] .os-tf-neg{color:#A8432F}
+@media (max-width:750px){html[data-sc] .os-tf-row{grid-template-columns:1fr auto!important}html[data-sc] .os-tf-row>span:nth-child(2),html[data-sc] .os-tf-row>span:nth-child(6),html[data-sc] .os-tf-row>span:nth-child(7){display:none}}
