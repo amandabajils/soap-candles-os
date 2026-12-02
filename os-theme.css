@@ -756,3 +756,8 @@ html[data-sc] .os-cp-filters #inv-search{width:220px}
 @media (max-width:750px){html[data-sc] .os-inv-line{grid-template-columns:1fr auto auto;row-gap:4px;padding-left:6px}html[data-sc] .os-inv-line>span:nth-child(4),html[data-sc] .os-inv-line>span:nth-child(5){display:none}html[data-sc] .os-inv-act{grid-column:1/-1;justify-content:flex-start}}
 html[data-sc] .os-inv-line{grid-template-columns:minmax(170px,2fr) 100px 95px 80px 75px auto}
 @media (max-width:1280px) and (min-width:751px){html[data-sc] .os-inv-line{grid-template-columns:minmax(170px,2fr) 100px 95px 80px 75px;row-gap:4px}html[data-sc] .os-inv-act{grid-column:1/-1;justify-content:flex-start}}
+html[data-sc] .os-aro-line{display:grid;grid-template-columns:minmax(150px,1.2fr) minmax(80px,1fr) 110px auto;gap:12px;align-items:center;padding:9px 2px;border-top:1px solid #F6F2EB;font-size:13px}
+html[data-sc] .os-aro-line.low{background:linear-gradient(90deg,#FBEDEA,transparent)}
+html[data-sc] .os-cp-list+.os-cp-list{margin-top:14px}
+@media (max-width:750px){html[data-sc] .os-aro-line{grid-template-columns:1fr auto}html[data-sc] .os-aro-line .os-cp-track{grid-column:1/-1;order:3}html[data-sc] .os-aro-line .os-inv-act{grid-column:1/-1}}
+@media (min-width:751px){html[data-sc] .os-aro-line .os-inv-act{grid-column:auto!important;justify-content:flex-end}}

@@ -1251,6 +1251,14 @@ function invPeriodBar(){
  const b=(k,v,cur,cmd)=>'<button type="button" class="'+(cur===k?"on":"")+'" data-key="'+cmd+':'+k+'">'+v+'</button>';
  return '<div class="os-inv-period"><div class="os-cp-period">'+b("14d","Próximos 14 días",h,"invh")+b("mes","Hasta fin de mes",h,"invh")+b("enero","Hasta el 31 de enero",h,"invh")+'</div><div class="os-cp-period">'+b("vendido","Con lo vendido",sc,"invsc")+b("aforo","Con aforo completo",sc,"invsc")+'</div></div>';
 }
+function invAromas(ms){
+ const list=ms.filter(m=>m.active&&/^(Aroma|Pigmento)/.test(m.name));
+ const groups=[["Aromas para jabón",/^Aroma jabón/],["Aromas para vela",/^Aroma vela/],["Pigmentos para Aquaresin",/^Pigmento Aquaresin/],["Pigmentos para jabón",/^Pigmento jabón/]];
+ const q=(n,m)=>Number(n).toLocaleString("es-ES",{maximumFractionDigits:2})+" "+(m.unit==="tarro"?(Number(n)===1?"tarro":"tarros"):m.unit);
+ return groups.map(([t,re])=>{const l=list.filter(m=>re.test(m.name)).sort((a,b)=>a.name.localeCompare(b.name,"es"));if(!l.length)return "";const mx=Math.max(1,...l.map(m=>Number(m.on_hand)||0));
+  return '<div class="os-card os-cp-list"><div class="os-cp-head" style="padding-top:8px"><h2>'+t+'</h2><span class="os-muted">'+l.length+'</span></div>'+l.map(m=>{const low=m.stock_counted&&Number(m.reorder_at)>0&&Number(m.on_hand)<=Number(m.reorder_at);const name=m.name.split("·").pop().trim();
+   return '<div class="os-aro-line'+(low?" low":"")+'"><button type="button" class="os-inv-name" data-key="inv-ledger:'+m.id+'"><span class="os-fin-ename">'+esc(name)+'</span>'+(low?' <span class="os-fin-tag bad">reponer</span>':!m.stock_counted?' <span class="os-fin-tag warn">sin contar</span>':"")+'</button><span class="os-cp-track"><i style="width:'+Math.round((Number(m.on_hand)||0)*100/mx)+'%"'+(low?' class="over"':"")+'></i></span><span class="os-inv-now">'+(m.stock_counted?q(m.on_hand,m):"—")+(Number(m.reorder_at)>0?'<small>mín. '+q(m.reorder_at,m)+'</small>':"")+'</span><span class="os-inv-act"><button type="button" class="os-mini" data-key="inv-count:'+m.id+'">'+(m.stock_counted?"Ajustar":"Contar")+'</button>'+(m.stock_counted?'<button type="button" class="os-mini" data-key="inv-buy:'+m.id+'">Compra</button>':"")+'</span></div>'}).join("")+'</div>'}).join("")+'<p class="os-muted" style="font-size:12px;margin-top:10px">Los pigmentos se cuentan en tarros de 800 ml (vale ¼, ½ o ¾). Avisan cuando queda 1 tarro o menos.</p>';
+}
 function invOverview2(materials,recipes){
  const {sessions,guests,rows}=inventoryForecast(materials,recipes);
  const num=v=>Number(v).toLocaleString("es-ES",{maximumFractionDigits:1});
@@ -1343,10 +1351,11 @@ function inventory(){
  if(!admin())return label("Inventario","Disponible para administración")+'<div class="os-card">El inventario solo puede gestionarlo administración.</div>';
  if(state.mode==="demo")return label("Inventario","Disponible al entrar con tu cuenta real")+'<div class="os-card">El inventario real está vacío hasta introducir el primer recuento. Entra con tu cuenta administradora para comenzar.</div>';
  const inv=state.inventory||{},ms=inv.materials||[],rec=inv.recipes||[],selected=state.invTab||"overview",set=inv.settings||{},active=!!set.activated_at,uninit=ms.filter(m=>m.active&&!m.stock_counted).length,nonEq=ms.filter(m=>m.tracking_mode!=="equipment"),eq=ms.filter(m=>m.tracking_mode==="equipment"&&m.active);
- const menu='<div class="marketing-tabs os-fin-tabs">'+[["overview","Vista general"],["stock","Consumibles"],["pigments","Pigmentos"],["equipment","Todos los objetos"],["capacity","¿Cabe el grupo?"],["recipes","Consumo por taller"],["forecast","Previsión"],["movements","Historial"]].map(([k,t])=>'<button type="button" class="'+(k===selected?"active":"")+'" data-key="invt:'+k+'">'+t+'</button>').join("")+'</div>';
+ const menu='<div class="marketing-tabs os-fin-tabs">'+[["overview","Vista general"],["stock","Consumibles"],["pigments","Aromas y pigmentos"],["equipment","Todos los objetos"],["capacity","¿Cabe el grupo?"],["recipes","Consumo por taller"],["forecast","Previsión"],["movements","Historial"]].map(([k,t])=>'<button type="button" class="'+(k===selected?"active":"")+'" data-key="invt:'+k+'">'+t+'</button>').join("")+'</div>';
  const msg='<div class="os-card"><strong>'+(active?"Consumo automático activado":"Inventario nuevo · pendiente de activación")+'</strong><p class="os-muted">'+(active?"El consumo de talleres futuros se registrará al cerrarlos. Los eventos privados y los materiales variables requieren revisión.":"No se ha importado ninguna cantidad de stock del Excel. Registra las existencias reales de cada material; hasta activar, ningún taller descontará stock.")+'</p><p>'+uninit+' materiales sin recuento inicial (de ellos, '+ms.filter(m=>m.active&&m.tracking_mode==="automatic"&&!m.stock_counted).length+' automáticos obligatorios para activar).</p>'+(active?"":btn("Activar inventario","inv-activate","alt"))+'</div>';
  if(selected==="overview")return label("Inventario","Stock y lo que hace falta para los próximos talleres",btn("Actualizar","refresh","alt"))+menu+invOverview2(ms,rec);
- if(selected==="pigments"){
+ if(selected==="pigments")return label("Aromas y pigmentos","Lo que elige cada persona: no se resta solo, ajústalo al abrir o acabar un envase",btn("Actualizar","refresh","alt"))+menu+invAromas(ms);
+ if(selected==="pigments_old"){
   const pigments=nonEq.filter(m=>m.active&&m.name.startsWith("Pigmento "));
   return label("Pigmentos","Último recuento disponible")+menu+
    '<div class="os-card"><div class="os-tablewrap"><table class="os-table"><thead><tr><th>Material</th><th>Recuento físico</th><th>Peso verificado</th></tr></thead><tbody>'+
