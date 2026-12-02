@@ -740,3 +740,19 @@ html[data-sc] .os-inv-buy.short{border-left-color:#A8432F}
 html[data-sc] .os-inv-buy b{font-weight:500;white-space:nowrap}
 html[data-sc] .os-inv-buy .os-btn{min-height:32px!important;font-size:12px!important}
 @media (max-width:750px){html[data-sc] .os-inv-buy{grid-template-columns:1fr auto}html[data-sc] .os-inv-buy>span:last-child{grid-column:1/-1}}
+html[data-sc] .os-inv-line{display:grid;grid-template-columns:minmax(0,1.6fr) 110px 100px 90px 80px auto;gap:10px;align-items:center;padding:8px 2px 8px 14px;border-top:1px solid #F6F2EB;font-size:13px}
+html[data-sc] .os-inv-line.low{background:linear-gradient(90deg,#FBEDEA,transparent)}
+html[data-sc] .os-inv-name{border:0;background:none;padding:0;text-align:left;cursor:pointer;color:var(--ink);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+html[data-sc] .os-inv-now{font:400 16px var(--serif);display:flex;flex-direction:column;text-align:right}
+html[data-sc] .os-inv-now small,html[data-sc] .os-inv-c small{font:300 10.5px var(--sans);color:var(--muted)}
+html[data-sc] .os-inv-c{display:flex;flex-direction:column;text-align:right}
+html[data-sc] .os-inv-c b{font-weight:500}
+html[data-sc] .os-inv-act{display:flex;gap:4px;justify-content:flex-end}
+html[data-sc] .os-mini{min-height:28px;padding:0 9px;border-radius:99px;border:1px solid var(--line);background:#fff;color:var(--ink);font:400 11.5px var(--sans);cursor:pointer}
+html[data-sc] .os-mini:hover{border-color:var(--clay);color:var(--clay)}
+html[data-sc] .os-fin-tag.warn{background:#F1E4D9;color:#7A4F2E}
+html[data-sc] .os-fin-tag.bad{background:#A8432F;color:#fff}
+html[data-sc] .os-cp-filters #inv-search{width:220px}
+@media (max-width:750px){html[data-sc] .os-inv-line{grid-template-columns:1fr auto auto;row-gap:4px;padding-left:6px}html[data-sc] .os-inv-line>span:nth-child(4),html[data-sc] .os-inv-line>span:nth-child(5){display:none}html[data-sc] .os-inv-act{grid-column:1/-1;justify-content:flex-start}}
+html[data-sc] .os-inv-line{grid-template-columns:minmax(170px,2fr) 100px 95px 80px 75px auto}
+@media (max-width:1280px) and (min-width:751px){html[data-sc] .os-inv-line{grid-template-columns:minmax(170px,2fr) 100px 95px 80px 75px;row-gap:4px}html[data-sc] .os-inv-act{grid-column:1/-1;justify-content:flex-start}}
