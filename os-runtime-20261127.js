@@ -1153,11 +1153,13 @@ function inventory(){
   const category=state.inventoryStockCategory||"";
   const categoryOf=m=>m.category||"Sin categoría";
   const categories=[...new Set(nonEq.map(categoryOf))].sort((a,b)=>a.localeCompare(b,"es"));
+  const isLow=m=>m.stock_counted&&Number(m.reorder_at)>0&&Number(m.on_hand)<=Number(m.reorder_at);
+  const perPerson=new Map(rec.filter(r=>r.workshop_kind==="standard"&&Number(r.quantity_per_attendee)>0).map(r=>[r.material_id,Number(r.quantity_per_attendee)]));
   const grouped=new Map();
   for(const m of nonEq){
    const key=categoryOf(m);
    if(category&&key!==category)continue;
-   if(mode==="archived"?m.active:!m.active||(mode==="pending"&&m.stock_counted))continue;
+   if(mode==="archived"?m.active:!m.active||(mode==="pending"&&m.stock_counted)||(mode==="low"&&!isLow(m)))continue;
    if(!grouped.has(key))grouped.set(key,[]);
    grouped.get(key).push(m);
   }
@@ -1170,19 +1172,22 @@ function inventory(){
    const minimum=Number(m.reorder_at)>0?'<br><small class="os-muted">Mínimo '+quantity(m.reorder_at,m)+'</small>':"";
    const actions=m.active?btn(m.stock_counted?"Ajustar":"Recuento","inv-count:"+m.id,"alt")+
     (m.stock_counted?btn("Compra","inv-buy:"+m.id,"alt"):""):"";
-   return '<tr><th scope="row">'+btn(m.name,"inv-ledger:"+m.id,"alt")+'</th>'+
+   const low=isLow(m),pp=perPerson.get(m.id),cost=Number(m.unit_cost);
+   const covers=!pp?'<span class="os-muted">No está en la receta</span>':m.stock_counted?'<strong>'+Math.floor(Number(m.on_hand)/pp).toLocaleString("es-ES")+' plazas</strong><br><small class="os-muted">'+quantity(pp,m)+' por persona</small>':'<span class="os-muted">Sin recuento</span>';
+   const value=m.unit_cost==null||!(cost>0)?'<span class="os-muted">Sin coste</span>':m.stock_counted?'<strong>'+formatMoney(Number(m.on_hand)*cost)+'</strong><br><small class="os-muted">'+formatMoney(cost)+' / '+esc(m.unit)+'</small>':'<span class="os-muted">Sin recuento</span>';
+   return '<tr'+(low?' style="background:#fdecea"':'')+'><th scope="row">'+btn(m.name,"inv-ledger:"+m.id,"alt")+(low?'<br><small style="color:#c0392b;font-weight:600">⚠ Bajo mínimo</small>':'')+'</th>'+
     '<td>'+(before===null?"—":quantity(before,m))+'</td>'+
     '<td>'+(used===null?"—":quantity(used,m))+'</td>'+
-    '<td><strong>'+stock+'</strong>'+minimum+'</td><td><div class="os-actions">'+actions+
+    '<td'+(low?' style="color:#c0392b"':'')+'><strong>'+stock+'</strong>'+minimum+'</td><td>'+covers+'</td><td>'+value+'</td><td><div class="os-actions">'+actions+
     btn("Editar","inv-edit:"+m.id,"alt")+'</div></td></tr>';
   };
   return label("Consumibles","Existencias y consumo por categoría",btn("Nuevo material","inv-new")+btn("Actualizar","refresh","alt"))+menu+
    '<div class="os-card"><div class="os-actions">'+
-   select("inventoryStockMode","Estado",[["active","Activos"],["pending","Pendientes de recuento"],["archived","Archivados"]],mode)+
+   select("inventoryStockMode","Estado",[["active","Activos"],["low","Bajo mínimo"],["pending","Pendientes de recuento"],["archived","Archivados"]],mode)+
    select("inventoryStockCategory","Categoría",[["","Todas"],...categories.map(c=>[c,c])],category)+'</div>'+
-   '<p class="os-muted">«Había» incluye el recuento de apertura, las entradas y los ajustes. «Se ha gastado» recoge el consumo de talleres registrado.</p>'+
-   (grouped.size?'<div class="os-tablewrap"><table class="os-table"><thead><tr><th>Material</th><th>Había</th><th>Se ha gastado</th><th>Hay ahora</th><th>Acciones</th></tr></thead>'+
-    categories.filter(c=>grouped.has(c)).map(c=>'<tbody><tr><th scope="rowgroup" colspan="5" style="background:var(--cream)">'+esc(c)+'</th></tr>'+
+   '<p class="os-muted">«Había» incluye el recuento de apertura, las entradas y los ajustes. «Se ha gastado» recoge el consumo de talleres registrado. «Alcanza para» usa la receta estándar por persona. «Valor» es el stock por el último coste por unidad.</p>'+
+   (grouped.size?'<div class="os-tablewrap"><table class="os-table"><thead><tr><th>Material</th><th>Había</th><th>Se ha gastado</th><th>Hay ahora</th><th>Alcanza para</th><th>Valor</th><th>Acciones</th></tr></thead>'+
+    categories.filter(c=>grouped.has(c)).map(c=>'<tbody><tr><th scope="rowgroup" colspan="7" style="background:var(--cream)">'+esc(c)+'</th></tr>'+
      grouped.get(c).map(row).join("")+'</tbody>').join("")+'</table></div>':'<p class="os-muted">No hay consumibles con estos filtros.</p>')+'</div>';
  }
 
