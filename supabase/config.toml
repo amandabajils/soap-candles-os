@@ -5,3 +5,7 @@ verify_jwt = false
 [functions.shopify-payments-sync]
 verify_jwt = false
 entrypoint = "./functions/shopify-payments-sync/index.ts"
+
+[functions.soap-candles-holded-sync]
+verify_jwt = false
+entrypoint = "./functions/soap-candles-holded-sync/index.ts"

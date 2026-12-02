@@ -142,7 +142,13 @@ Deno.serve(async(req:Request)=>{
   const eligible=mapped.filter(x=>!closedPeriods.has(x.entry_date.slice(0,7)));
   const unique=[...new Map(eligible.map(x=>[x.id,x])).values()];
   for(let at=0;at<unique.length;at+=200){const up=await admin.from("os_holded_ledger_lines").upsert(unique.slice(at,at+200),{onConflict:"id"});if(up.error)throw up.error;}
-  return reply({ok:true,start,end,pages,fetched:rows.length,tagged_pnl_lines:tagged.length,upserted:unique.length,closed_skipped:mapped.length-eligible.length,mode:"upsert_only_no_deletions"},200,origin);
+  // Apuntes que Holded ya no devuelve en el mismo rango (corregidos o borrados): se quitan, con tope de seguridad.
+  const fetchedIds=new Set(mapped.map(x=>x.id));
+  const existing=await admin.from("os_holded_ledger_lines").select("id,entry_date").gte("entry_date",start).lte("entry_date",end).limit(20000);if(existing.error)throw existing.error;
+  const stale=(existing.data||[]).filter((x:any)=>!fetchedIds.has(String(x.id))&&!closedPeriods.has(String(x.entry_date).slice(0,7))).map((x:any)=>String(x.id));
+  let removed=0,removalSkipped=false;
+  if(stale.length&&mapped.length&&stale.length<=Math.max(10,Math.floor((existing.data||[]).length*0.2))){for(let at=0;at<stale.length;at+=200){const del=await admin.from("os_holded_ledger_lines").delete().in("id",stale.slice(at,at+200));if(del.error)throw del.error;removed+=Math.min(200,stale.length-at);}}else if(stale.length)removalSkipped=true;
+  return reply({ok:true,start,end,pages,fetched:rows.length,tagged_pnl_lines:tagged.length,upserted:unique.length,closed_skipped:mapped.length-eligible.length,stale_removed:removed,stale_removal_skipped:removalSkipped,stale_found:stale.length},200,origin);
  }
  if(body?.action==="ledger-probe"){
   const url=new URL("https://api.holded.com/api/v2/ledger-entries");url.searchParams.set("start_date","2026-10-01");url.searchParams.set("end_date","2026-10-03");url.searchParams.set("limit","5");
