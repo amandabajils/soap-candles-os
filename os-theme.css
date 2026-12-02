@@ -802,3 +802,9 @@ html[data-sc] .os-rec-line{display:grid;grid-template-columns:minmax(0,1fr) auto
 html[data-sc] .os-rec-line small{color:var(--muted);font-size:11px}
 html[data-sc] .os-rec-line>span:nth-child(3){text-align:right;font-size:12px}
 html[data-sc] .os-rec-kind{min-height:32px!important;font-size:12px!important;border-radius:10px!important;width:auto!important}
+html[data-sc] .os-hist-line{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 2px;border-top:1px solid #F6F2EB;font-size:13px}
+html[data-sc] .os-hist-line .os-fin-tag{justify-self:start}
+html[data-sc] .os-hist-line .os-fin-tag.ok{background:#E5E8DF;color:#4B5341}
+html[data-sc] .os-hist-line b{font-weight:500;white-space:nowrap}
+html[data-sc] .os-hist-line b.pos{color:#4B5341}html[data-sc] .os-hist-line b.neg{color:#7A4F2E}
+html[data-sc] .os-hist-line small{font-size:11.5px}
