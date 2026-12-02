@@ -33,3 +33,6 @@ revoke all on function public.os_expense_materials_admin() from public, anon;
 grant execute on function public.os_session_material_costs_admin() to authenticated, service_role;
 grant execute on function public.os_expense_materials_admin() to authenticated, service_role;
 commit;
+
+-- Nota de qué es cada gasto (editable desde Gastos).
+alter table public.os_expense_reviews add column if not exists note text;
