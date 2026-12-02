@@ -450,7 +450,7 @@ const GASTO_CATS=["Local","Compra para el almacén","Vino y limpieza","Menaje y 
 function finLineMonth(x){if(/shopify/i.test(String(x.description||""))){const d=new Date(String(x.entry_date).slice(0,10)+"T12:00:00");d.setDate(d.getDate()-15);return d.toISOString().slice(0,7)}return String(x.entry_date).slice(0,7)}
 function finSupKey(x){const t=finNorm(x.supplier||x.description||"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();return t.slice(0,60)}
 function finGData(){
- if(state.gData===undefined&&state.mode==="live"&&admin()){state.gData=null;Promise.all([db.from("os_expense_reviews").select("expense_id,category,reviewed_at,note"),db.from("os_expense_supplier_rules").select("supplier_key,category"),db.rpc("os_session_material_costs_admin"),db.rpc("os_expense_materials_admin"),db.rpc("os_holded_expense_lines_admin",{p_from:"2026-10-01"}),db.from("os_instructor_shifts").select("session_id,instructor_id,amount_eur"),db.from("os_instructors").select("id,display_name,engagement_type")]).then(([r,u,c,m,l,sh,ins])=>{state.gData={shifts:sh.data||[],instr:new Map((ins.data||[]).map(x=>[x.id,x])),lines:l.data||[],rev:new Map((r.data||[]).map(x=>[x.expense_id,x])),rules:new Map((u.data||[]).map(x=>[x.supplier_key,x.category])),cons:new Map((c.data||[]).map(x=>[x.session_id,Number(x.total_cost)])),mats:new Map((m.data||[]).map(x=>[x.expense_id,x.materials]))};render()})}
+ if(state.gData===undefined&&state.mode==="live"&&admin()){state.gData=null;Promise.all([db.from("os_expense_reviews").select("expense_id,category,reviewed_at,note"),db.from("os_expense_supplier_rules").select("supplier_key,category"),db.rpc("os_session_material_costs_admin"),db.rpc("os_expense_materials_admin"),db.rpc("os_holded_expense_lines_admin",{p_from:"2026-10-01"}),db.from("os_instructor_shifts").select("session_id,instructor_id,amount_eur"),db.from("os_instructors").select("id,display_name,engagement_type"),db.from("materials").select("name,unit_cost").like("name","Aroma%")]).then(([r,u,c,m,l,sh,ins,am])=>{state.gData={aromaMats:am.data||[],shifts:sh.data||[],instr:new Map((ins.data||[]).map(x=>[x.id,x])),lines:l.data||[],rev:new Map((r.data||[]).map(x=>[x.expense_id,x])),rules:new Map((u.data||[]).map(x=>[x.supplier_key,x.category])),cons:new Map((c.data||[]).map(x=>[x.session_id,Number(x.total_cost)])),mats:new Map((m.data||[]).map(x=>[x.expense_id,x.materials]))};render()})}
  return state.gData||{lines:[],rev:new Map(),rules:new Map(),cons:new Map(),mats:new Map()};
 }
 function finExpCat(x,g){
@@ -510,7 +510,8 @@ function finGastosTop(month){
  // consumo: real y estimado por asistente para talleres sin consumo registrado
  const withC=(state.workshops||[]).filter(w=>g.cons.has(w.session_id)&&Number(w.actual_attendees)>0);
  const perAtt=withC.length?withC.reduce((n,w)=>n+g.cons.get(w.session_id),0)/withC.reduce((n,w)=>n+Number(w.actual_attendees),0):0;
- const consOf=m=>{let real=0,est=0,nEst=0;ws(m).forEach(w=>{if(g.cons.has(w.session_id))real+=g.cons.get(w.session_id);else if(Number(w.actual_attendees)>0){est+=perAtt*Number(w.actual_attendees);nEst++}});return {real,est,nEst}};
+ const aro=aromaCostPer("standard");const aroPer=aro.vela+aro.jabon;
+ const consOf=m=>{let real=0,est=0,nEst=0;ws(m).forEach(w=>{if(g.cons.has(w.session_id))real+=g.cons.get(w.session_id);else if(Number(w.actual_attendees)>0){est+=perAtt*Number(w.actual_attendees);nEst++}est+=aroPer*Number(w.actual_attendees||0)});return {real,est,nEst}};
  const staff=m=>ws(m).reduce((n,w)=>n+Number(w.staff_cost||0),0);
  const monthTotal=m=>{const rows=exp(m);let t=0;rows.forEach(x=>{const k=finExpCat(x,g).cat;if(k!=="Compra para el almacén"&&k!=="Excluido"&&k!=="Pago a instructoras")t+=base(x)});const c=consOf(m);return t+c.real+c.est+staff(m)};
  const allRows=exp(month).map(x=>({x,...finExpCat(x,g),v:base(x)}));const rows=allRows.filter(r=>r.cat!=="Excluido");const excl=allRows.filter(r=>r.cat==="Excluido");
@@ -1251,6 +1252,9 @@ function invPeriodBar(){
  const b=(k,v,cur,cmd)=>'<button type="button" class="'+(cur===k?"on":"")+'" data-key="'+cmd+':'+k+'">'+v+'</button>';
  return '<div class="os-inv-period"><div class="os-cp-period">'+b("14d","Próximos 14 días",h,"invh")+b("mes","Hasta fin de mes",h,"invh")+b("enero","Hasta el 31 de enero",h,"invh")+'</div><div class="os-cp-period">'+b("vendido","Con lo vendido",sc,"invsc")+b("aforo","Con aforo completo",sc,"invsc")+'</div></div>';
 }
+const AROMA_ML={vela:4,jabon:5};
+function aromaCostPer(kind,ms){ms=ms||state.inventory?.materials||state.gData?.aromaMats||[];const avg=re=>{const l=ms.filter(m=>re.test(m.name)&&Number(m.unit_cost)>0);return l.length?l.reduce((n,m)=>n+Number(m.unit_cost),0)/l.length:0};
+ const v=avg(/^Aroma vela/)*AROMA_ML.vela,j=avg(/^Aroma jabón/)*AROMA_ML.jabon;return {vela:kind==="solo_jabon"?0:v,jabon:kind==="solo_vela"?0:j}}
 function invAromas(ms){
  const list=ms.filter(m=>m.active&&/^(Aroma|Pigmento)/.test(m.name));
  const groups=[["Aromas para jabón",/^Aroma jabón/,"en mililitros"],["Aromas para vela",/^Aroma vela/,"en mililitros"],["Pigmentos para jabón",/^Pigmento jabón/,"botes de compra · cada color tiene además 2 tarritos rellenos"],["Pigmentos para Aquaresin",/^Pigmento Aquaresin/,"botes de compra · cada color tiene además 2 tarritos rellenos"]];
@@ -1470,7 +1474,8 @@ if(selected==="recipes"){
  const cards=kinds.map(([k,t,sub])=>{const l=rec.filter(x=>x.workshop_kind===k);if(!l.length)return "";let per=0;
   const lines=l.map(x=>{const m=ms.find(m=>m.id===x.material_id);const c=Number(m?.unit_cost||0)*Number(x.quantity_per_attendee);per+=c;
    return '<div class="os-rec-line"><span>'+esc(m?.name||"Material")+'</span><span>'+nq(x.quantity_per_attendee)+' '+esc(m?.unit||"")+'<small> por persona</small>'+(Number(x.quantity_per_session)?'<small> + '+nq(x.quantity_per_session)+' por taller</small>':"")+'</span><span class="os-muted">'+(c?eur(c):"—")+'</span><button type="button" class="os-mini" data-key="inv-recipe:'+x.id+'" title="Editar">✎</button></div>'}).join("");
-  return '<section class="os-card"><div class="os-cp-head"><h2>'+t+'</h2><span class="os-muted">'+sub+'</span></div>'+lines+'<div class="os-cp-chrow os-fin-total"><span>Materiales por persona</span><b>'+eur(per)+'</b></div><div class="os-cp-chrow"><span>Taller lleno (18 personas)</span><b>'+eur(per*18)+'</b></div></section>'}).join("");
+  const ac=aromaCostPer(k,ms);per+=ac.vela+ac.jabon;const aroLines=(ac.vela?'<div class="os-rec-line est"><span>Aroma de vela <small>(media de tus aromas)</small></span><span>'+AROMA_ML.vela+' ml<small> por persona</small></span><span class="os-muted">'+eur(ac.vela)+'</span><span></span></div>':"")+(ac.jabon?'<div class="os-rec-line est"><span>Aroma de jabón <small>(media de tus aromas)</small></span><span>'+AROMA_ML.jabon+' ml<small> por persona</small></span><span class="os-muted">'+eur(ac.jabon)+'</span><span></span></div>':"")+'<div class="os-rec-line est"><span>Pigmentos</span><span><small>se gastan muy poco</small></span><span class="os-muted">≈ 0 €</span><span></span></div>';
+  return '<section class="os-card"><div class="os-cp-head"><h2>'+t+'</h2><span class="os-muted">'+sub+'</span></div>'+lines+aroLines+'<div class="os-cp-chrow os-fin-total"><span>Materiales por persona</span><b>'+eur(per)+'</b></div><div class="os-cp-chrow"><span>Taller lleno (18 personas)</span><b>'+eur(per*18)+'</b></div></section>'}).join("");
  const up=state.sessions.filter(x=>x.status==="scheduled"&&Date.parse(x.starts_at)>Date.now()).sort((a,b)=>a.starts_at.localeCompare(b.starts_at)).slice(0,30);
  const opts=[["standard","Estándar"],["solo_jabon","Solo jabón"],["solo_vela","Solo vela"],["private","Evento: revisar a mano"]];
  const sel=x=>'<select class="os-rec-kind" data-sid="'+x.id+'">'+opts.map(([k,v])=>'<option value="'+k+'"'+((x.inventory_recipe_kind||"standard")===k?" selected":"")+'>'+v+'</option>').join("")+'</select>';
@@ -1478,7 +1483,7 @@ if(selected==="recipes"){
   '<div class="os-rec-grid">'+cards+'</div>'+
   '<div class="os-card os-cp-list"><div class="os-cp-head" style="padding-top:8px"><h2>Qué receta usa cada taller</h2><span class="os-muted">próximos talleres · al cerrarlo se resta esa receta × asistentes</span></div>'+
   up.map(x=>'<div class="os-obj-line"><span><span class="os-fin-ename">'+esc(new Date(x.starts_at).toLocaleString("es-ES",{timeZone:"Europe/Madrid",weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))+'</span> <span class="os-muted">· '+esc(x.title||"")+'</span></span><span></span><span class="os-inv-act">'+sel(x)+'</span></div>').join("")+'</div>'+
-  '<p class="os-muted" style="font-size:12px;margin-top:8px">El vino se apunta al cerrar el taller. Los eventos marcados «revisar a mano» no restan nada hasta que se ajusten.</p>';
+  '<p class="os-muted" style="font-size:12px;margin-top:8px">Los aromas no se restan solos (cada persona elige): su coste se suma como media. El vino se apunta al cerrar el taller. Los eventos marcados «revisar a mano» no restan nada hasta que se ajusten.</p>';
 }
  if(selected==="forecast"){
   const {sessions,guests,rows}=inventoryForecast(ms,rec);
