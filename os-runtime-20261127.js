@@ -446,7 +446,8 @@ function finStripeSub(month,lines,g,c,sub,o){
  const why="Con IVA. Shopify Payments del mes: saldo inicial "+c.eur(open)+" + cobros "+c.eur(charges)+" − comisión "+c.eur(fee)+(refunds?" − reembolsos "+c.eur(-refunds):"")+(Math.abs(adj)>0.005?" + ajustes "+c.eur(adj):"")+" − enviado al banco "+c.eur(open+charges-fee+refunds+adj-close)+" = "+c.eur(close)+" pendiente en Shopify (llegará el mes que viene). Pagos al banco del mes: "+c.eur(bank)+(notYet.length?" · "+notYet.length+" aún no apuntado en Holded ("+c.eur(notYetSum)+", "+notYet.map(x=>new Date(x.issued_at).toLocaleDateString("es-ES")).join(", ")+")":"")+".";
  return sub("Shopify Payments ↔ banco",st,why,expect/1.21,g.stripe);
 }
-const GASTO_CATS=["Local","Compra para el almacén","Vino y limpieza","Menaje y equipamiento","Consumibles","Decoración","Eventos privados","Pago a instructoras","Marketing","Comisiones y plataformas","Otros"];
+const GASTO_CATS=["Local","Compra para el almacén","Vino y limpieza","Menaje y equipamiento","Consumibles","Decoración","Eventos privados","Pago a instructoras","Marketing","Plataformas y software","Comisiones y plataformas","Otros"];
+function finLineMonth(x){if(/shopify/i.test(String(x.description||""))){const d=new Date(String(x.entry_date).slice(0,10)+"T12:00:00");d.setDate(d.getDate()-15);return d.toISOString().slice(0,7)}return String(x.entry_date).slice(0,7)}
 function finSupKey(x){const t=finNorm(x.supplier||x.description||"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();return t.slice(0,60)}
 function finGData(){
  if(state.gData===undefined&&state.mode==="live"&&admin()){state.gData=null;Promise.all([db.from("os_expense_reviews").select("expense_id,category,reviewed_at,note"),db.from("os_expense_supplier_rules").select("supplier_key,category"),db.rpc("os_session_material_costs_admin"),db.rpc("os_expense_materials_admin"),db.rpc("os_holded_expense_lines_admin",{p_from:"2026-10-01"}),db.from("os_instructor_shifts").select("session_id,instructor_id,amount_eur"),db.from("os_instructors").select("id,display_name,engagement_type")]).then(([r,u,c,m,l,sh,ins])=>{state.gData={shifts:sh.data||[],instr:new Map((ins.data||[]).map(x=>[x.id,x])),lines:l.data||[],rev:new Map((r.data||[]).map(x=>[x.expense_id,x])),rules:new Map((u.data||[]).map(x=>[x.supplier_key,x.category])),cons:new Map((c.data||[]).map(x=>[x.session_id,Number(x.total_cost)])),mats:new Map((m.data||[]).map(x=>[x.expense_id,x.materials]))};render()})}
@@ -457,6 +458,7 @@ function finExpCat(x,g){
  const rule=g.rules.get(finSupKey(x));if(rule)return {cat:rule,ok:!!x.ledgerOnly,how:"regla del proveedor"};
  if(g.mats.has(x.id))return {cat:"Compra para el almacén",ok:false,how:"vinculado al inventario"};
  if(/talleres soapandcandles/.test(finNorm(x.description||"")))return {cat:"Pago a instructoras",ok:true,how:"automático"};
+ if(/shopify/.test(finNorm((x.supplier||"")+" "+(x.description||""))))return {cat:"Plataformas y software",ok:!!x.ledgerOnly,how:"automático"};
  const t=finNorm([x.supplier,x.description,x.subcategory].join(" ")),c=x.category;
  if(c==="local"||/alquiler|suplidos|gran via 69/.test(t))return {cat:"Local",ok:false,how:"automático"};
  if(c==="marketing"||/facebk|meta platforms|google ads/.test(t))return {cat:"Marketing",ok:false,how:"automático"};
@@ -503,7 +505,7 @@ function finGastosTop(month){
  const mk=v=>new Date(v).toLocaleDateString("sv-SE",{timeZone:"Europe/Madrid"}).slice(0,7);
  const base=x=>Number(x.base_amount??x.total_amount??0);
  const expH=m=>(state.expenses||[]).filter(x=>x.source==="holded"&&(x.accounting_period||x.invoice_date||"").slice(0,7)===m);
- const exp=m=>{const l=expH(m);const refs=new Set(l.map(x=>String(x.document_reference||"").trim()));const extra=new Map();(g.lines||[]).filter(x=>String(x.entry_date).slice(0,7)===m&&!refs.has(String(x.doc_description||"").trim())).forEach(x=>{const k=String(x.doc_description||x.id).trim();const e=extra.get(k)||{id:"L:"+k,source:"holded",supplier:x.description,description:x.description,document_reference:x.doc_description,invoice_date:x.entry_date,base_amount:0,ledgerOnly:true};e.base_amount+=Number(x.debit||0)-Number(x.credit||0);extra.set(k,e)});return [...l,...[...extra.values()].filter(e=>Math.abs(e.base_amount)>0.005)]};
+ const exp=m=>{const l=expH(m);const refs=new Set(l.map(x=>String(x.document_reference||"").trim()));const extra=new Map();(g.lines||[]).filter(x=>finLineMonth(x)===m&&!refs.has(String(x.doc_description||"").trim())).forEach(x=>{const k=String(x.doc_description||x.id).trim();const e=extra.get(k)||{id:"L:"+k,source:"holded",supplier:x.description,description:x.description,document_reference:x.doc_description,invoice_date:x.entry_date,base_amount:0,ledgerOnly:true};e.base_amount+=Number(x.debit||0)-Number(x.credit||0);extra.set(k,e)});return [...l,...[...extra.values()].filter(e=>Math.abs(e.base_amount)>0.005)]};
  const ws=m=>(state.workshops||[]).filter(w=>mk(w.starts_at)===m&&w.status!=="cancelled"&&w.is_past);
  // consumo: real y estimado por asistente para talleres sin consumo registrado
  const withC=(state.workshops||[]).filter(w=>g.cons.has(w.session_id)&&Number(w.actual_attendees)>0);
@@ -519,7 +521,7 @@ function finGastosTop(month){
  const total=Object.values(cats).reduce((n,v)=>n+v,0);const pt=monthTotal(prevM);const delta=pt?Math.round((total-pt)*100/pt):null;
  const review=rows.filter(r=>!r.ok).length;
  const budgets=new Map((state.financeExpenseBudgets||[]).filter(x=>String(x.period).slice(0,7)===month).map(x=>[x.category,Number(x.planned_net)]));
- const order=["Local","Materiales consumidos","Personal · instructoras","Vino y limpieza","Menaje y equipamiento","Consumibles","Decoración","Eventos privados","Marketing","Comisiones y plataformas","Otros"];
+ const order=["Local","Materiales consumidos","Personal · instructoras","Vino y limpieza","Menaje y equipamiento","Consumibles","Decoración","Eventos privados","Marketing","Plataformas y software","Comisiones y plataformas","Otros"];
  const list=order.filter(k=>cats[k]).map(k=>[k,cats[k]]);const mx=Math.max(1,...list.map(([k,v])=>Math.max(v,budgets.get(k)||0)));
  const src=k=>k==="Personal · instructoras"?"(OS)":k==="Materiales consumidos"?"(inventario)":"(Holded)";
  let h='<div class="os-fin-eyebrow"><span>GASTOS DEL MES</span><span>sin IVA · lo gastado en la actividad del mes</span></div>';
@@ -529,7 +531,7 @@ function finGastosTop(month){
   '<div class="os-card"><span class="os-muted">Compras para el almacén</span><strong>'+eur(stock)+'</strong><span class="os-muted">no cuentan como gasto del mes</span></div>'+
   '<div class="os-card"><span class="os-muted">Por revisar</span><strong>'+review+'</strong><span class="os-muted">gastos sin confirmar</span></div></div>';
  const catCard='<div class="os-card"><div class="os-cp-head"><h2>En qué se va el dinero</h2></div>'+list.map(([k,v])=>{const b=budgets.get(k);const over=b&&v>b;return '<div class="os-cp-acq os-fin-cat os-fin-bud"><span>'+esc(k)+'</span><span class="os-cp-track"><i style="width:'+Math.round(v*100/mx)+'%"'+(over?' class="over"':'')+'></i>'+''+'</span><span><b>'+eur(v)+'</b> <small>'+(total?Math.round(v*100/total):0)+' %</small></span></div>'}).join("")+'</div>';
- const fixed=cats["Local"]||0,mkt=cats["Marketing"]||0;
+ const fixed=(cats["Local"]||0)+(cats["Plataformas y software"]||0),mkt=cats["Marketing"]||0;
  const priv=ws(month).filter(w=>w.event_kind==="private"),pub=ws(month).filter(w=>w.event_kind!=="private");
  const sesCost=w=>(g.cons.has(w.session_id)?g.cons.get(w.session_id):perAtt*Number(w.actual_attendees||0))+Number(w.staff_cost||0);
  const events=(cats["Eventos privados"]||0)+priv.reduce((n,w)=>n+sesCost(w),0);
@@ -538,7 +540,7 @@ function finGastosTop(month){
  const months=[];{const [y,m]=month.split("-").map(Number);for(let i=5;i>=0;i--){const d=new Date(y,m-1-i,1);const k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");if(k>="2026-10")months.push([k,monthTotal(k)])}}
  const mm=Math.max(1,...months.map(x=>x[1]));
  const fx='<div class="os-card"><div class="os-cp-head"><h2>Fijos y variables</h2></div><div class="os-cp-stack"><i class="c1" style="width:'+(total?fixed*100/total:0)+'%"></i><i class="c0" style="width:'+(total?variable*100/total:0)+'%"></i><i class="c2" style="width:'+(total?events*100/total:0)+'%"></i><i class="c3" style="width:'+(total?mkt*100/total:0)+'%"></i></div>'+
-  [["c1","Fijos","local",fixed],["c0","Variables de talleres","materiales, instructoras y otros",variable],["c2","Eventos privados","sus gastos, materiales e instructoras",events],["c3","Marketing","publicidad",mkt]].map(([c,k,n,v])=>'<div class="os-cp-chrow" title="'+esc(n)+'"><span><i class="'+c+'"></i>'+k+'</span><b>'+eur(v)+'</b></div>').join("")+
+  [["c1","Fijos","local y plataformas",fixed],["c0","Variables de talleres","materiales, instructoras y otros",variable],["c2","Eventos privados","sus gastos, materiales e instructoras",events],["c3","Marketing","publicidad",mkt]].map(([c,k,n,v])=>'<div class="os-cp-chrow" title="'+esc(n)+'"><span><i class="'+c+'"></i>'+k+'</span><b>'+eur(v)+'</b></div>').join("")+
   (pubAtt?'<div class="os-fin-peratt"><span>Coste variable por asistente</span><b>'+eur(pubVar/pubAtt)+'</b><small>materiales e instructoras de talleres abiertos · '+pubAtt+' asistentes</small></div>':'')+'<div class="os-fin-eyebrow" style="margin-top:12px"><span>MES A MES</span></div><div class="os-fin-cols">'+months.map(([k,v])=>'<div title="'+eur(v)+'"><small>'+Math.round(v).toLocaleString("es-ES")+' €</small><i style="height:'+Math.round(v*60/mm)+'px"'+(k===month?' class="on"':'')+'></i><span>'+new Date(k+"-15").toLocaleDateString("es-ES",{month:"short"})+'</span></div>').join("")+'</div></div>';
  h+='<div class="os-cp-two os-fin-two">'+catCard+fx+'</div>';
  const onlyRev=state.gFilter==="rev";
@@ -556,10 +558,11 @@ function finGastosTop(month){
  function finGroup(k){const l=shown.filter(x=>x.cat===k).sort((p,q)=>String(q.d).localeCompare(String(p.d)));if(!l.length)return "";const t=l.reduce((n,x)=>n+x.v,0);const st=k==="Compra para el almacén"||k==="Pago a instructoras";
    return '<details class="os-fin-group"'+(onlyRev||state.gOpen?.[k]?' open':'')+' data-gk="'+esc(k)+'"><summary><span>'+esc(k)+' <small>'+l.length+'</small></span><b>'+eur(t)+(st?' <small>'+(k==="Pago a instructoras"?"se cuenta por turnos":"cuenta cuando se consume")+'</small>':'')+'</b></summary>'+l.map(rowHtml).join("")+'</details>'}
  {const p=(state.holdedPnl||[]).find(x=>String(x.period).slice(0,7)===month);const exS=excl.reduce((n,r)=>n+r.v,0);
-  if(p){const hT=Number(p.expenses);const calc=hT-exS-stock-paidInstr+consT+st;const diff=total-calc;const run=(state.holdedRuns||[])[0];
+  if(p){const hT=Number(p.expenses);const shL=(g.lines||[]).filter(x=>/shopify/i.test(String(x.description||"")));const amtL=x=>Number(x.debit||0)-Number(x.credit||0);const shIn=shL.filter(x=>finLineMonth(x)===month&&String(x.entry_date).slice(0,7)!==month).reduce((n,x)=>n+amtL(x),0),shOut=shL.filter(x=>String(x.entry_date).slice(0,7)===month&&finLineMonth(x)!==month).reduce((n,x)=>n+amtL(x),0);
+   const calc=hT-exS-stock-paidInstr+consT+st+shIn-shOut;const diff=total-calc;const run=(state.holdedRuns||[])[0];
    const line=(k,v,sign,note)=>'<div class="os-cp-chrow"><span>'+k+(note?' <span class="os-muted">· '+note+'</span>':'')+'</span><b>'+sign+eur(v)+'</b></div>';
    h+='<div class="os-card os-fin-bridge"><div class="os-cp-head"><h2>De Holded al OS</h2><span class="os-muted">cómo se pasa de lo contable a lo gastado en el mes</span></div>'+
-    line("Gastos en Holded",hT,"","sin IVA, etiqueta soapandcandles")+(exS?line("Apuntes que se compensan",exS,"− ",excl.map(r=>finShortName(r.x)+" · se compensa con su ingreso, que tampoco cuenta").join(", ")):"")+line("Compras para el almacén",stock,"− ","cuentan cuando se consumen")+(paidInstr?line("Pago a instructoras facturado",paidInstr,"− ","se cuenta por turnos"):"")+line("Materiales consumidos",consT,"+ ","inventario"+(cons.nEst?" y estimación":""))+(()=>{const sids=new Set(ws(month).map(w=>w.session_id));const msh=(g.shifts||[]).filter(x=>sids.has(x.session_id));const aje=msh.filter(x=>g.instr?.get(x.instructor_id)?.engagement_type==="aje_invoice").reduce((n,x)=>n+Number(x.amount_eur||0),0);const apart={};msh.filter(x=>g.instr?.get(x.instructor_id)?.engagement_type!=="aje_invoice"&&Number(x.amount_eur)>0).forEach(x=>{const n=g.instr?.get(x.instructor_id)?.display_name||"?";apart[n]=(apart[n]||0)+Number(x.amount_eur)});
+    line("Gastos en Holded",hT,"","sin IVA, etiqueta soapandcandles")+(exS?line("Apuntes que se compensan",exS,"− ",excl.map(r=>finShortName(r.x)+" · se compensa con su ingreso, que tampoco cuenta").join(", ")):"")+(shIn?line("Shopify del mes cobrado después",shIn,"+ ","cargo del mes siguiente que paga este mes"):"")+(shOut?line("Shopify de otro mes",shOut,"− ","cargo de este mes que paga el mes anterior"):"")+line("Compras para el almacén",stock,"− ","cuentan cuando se consumen")+(paidInstr?line("Pago a instructoras facturado",paidInstr,"− ","se cuenta por turnos"):"")+line("Materiales consumidos",consT,"+ ","inventario"+(cons.nEst?" y estimación":""))+(()=>{const sids=new Set(ws(month).map(w=>w.session_id));const msh=(g.shifts||[]).filter(x=>sids.has(x.session_id));const aje=msh.filter(x=>g.instr?.get(x.instructor_id)?.engagement_type==="aje_invoice").reduce((n,x)=>n+Number(x.amount_eur||0),0);const apart={};msh.filter(x=>g.instr?.get(x.instructor_id)?.engagement_type!=="aje_invoice"&&Number(x.amount_eur)>0).forEach(x=>{const n=g.instr?.get(x.instructor_id)?.display_name||"?";apart[n]=(apart[n]||0)+Number(x.amount_eur)});
   const ap=Object.entries(apart).map(([n,v])=>n+" "+eur(v)+" aparte").join(", ");
   return line("Instructoras",st,"+ ","turnos del OS")+((paidInstr||ap)?'<div class="os-fin-subline">'+(paidInstr?"Asociación "+eur(paidInstr)+(Math.abs(paidInstr-aje)>0.5?" frente a "+eur(aje)+" de sus turnos · diferencia "+eur(paidInstr-aje):" = sus turnos ✓"):"")+(ap?(paidInstr?" · ":"")+ap:"")+'</div>':'')})()+
     (Math.abs(diff)>0.5?line("Diferencia sin explicar",Math.abs(diff),diff>0?"+ ":"− ","detalle de facturas frente al total de Holded"):"")+
@@ -598,7 +601,7 @@ function finResultado(month){
   line("Ingresos de talleres abiertos",c.incOpen,"",c.pub.length+" talleres · después de IVA y comisiones")+line("Ingresos de eventos privados",c.incEv,"+ ",c.evs.map(x=>x.name).join(", "))+
   line("Costes variables de talleres",c.gs.variable,"− ","materiales, instructoras y otros")+line("Costes de eventos privados",c.gs.events,"− ","")+
   line("Contribución",c.contrib,"","margen "+pct(c.contrib,c.income),"os-fin-total")+
-  line("Local",c.gs.fixed,"− ","fijo")+line("Marketing",c.gs.mkt,"− ","")+
+  line("Fijos",c.gs.fixed,"− ","local y plataformas")+line("Marketing",c.gs.mkt,"− ","")+
   line("Resultado antes de impuestos",c.result,"","margen "+pct(c.result,c.income),"os-fin-total")+
   line("Impuesto de Sociedades",c.tax,"− ","25 % · a través de la AJE")+
   line("Resultado después de impuestos",c.after,"","margen "+pct(c.after,c.income),"os-fin-total")+'</div>'+
