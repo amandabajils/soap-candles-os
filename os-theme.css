@@ -808,3 +808,9 @@ html[data-sc] .os-hist-line .os-fin-tag.ok{background:#E5E8DF;color:#4B5341}
 html[data-sc] .os-hist-line b{font-weight:500;white-space:nowrap}
 html[data-sc] .os-hist-line b.pos{color:#4B5341}html[data-sc] .os-hist-line b.neg{color:#7A4F2E}
 html[data-sc] .os-hist-line small{font-size:11.5px}
+html[data-sc] .os-close-line{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 2px;border-top:1px solid var(--linen);font-size:13.5px}
+html[data-sc] .os-close-line i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:600;font-size:13px}
+html[data-sc] .os-close-line.ok i{background:#E5E8DF;color:#4B5341}
+html[data-sc] .os-close-line.bad i{background:#F1E4D9;color:#A8432F}
+html[data-sc] .os-close-line.wait i{background:var(--linen);color:var(--muted)}
+html[data-sc] .os-close-line b{font-weight:500}
