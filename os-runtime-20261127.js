@@ -1174,7 +1174,7 @@ function financePage(){
    '<div class="os-cp-chrow"><span>Precio sin IVA</span><b>'+(net==null?'sin fijar':eur(net))+'</b></div>'+
    '<div class="os-cp-chrow"><span>Costes <span class="os-muted">· materiales, instructoras y gastos del evento</span></span><b>− '+eur(cost)+'</b></div>'+
    '<div class="os-cp-chrow"><span>Cobrado <span class="os-muted">· con IVA</span></span><b>'+eur(got)+'</b></div>'+
-   (pend?'<div class="os-cp-chrow"><span>Pendiente de cobrar</span><b class="os-tf-neg">'+eur(pend)+'</b></div>':'')+
+   (pend>0.5?'<div class="os-cp-chrow"><span>Pendiente de cobrar</span><b class="os-tf-neg">'+eur(pend)+'</b></div>':'')+
    '<div class="os-ev-act"><button type="button" class="os-mini" data-key="finance-edit-event:'+e.id+'">Editar</button><button type="button" class="os-mini" data-key="finance-add-payment:'+e.id+'">Añadir cobro</button><button type="button" class="os-mini" data-key="finance-link-receipt:'+e.id+'">Vincular ingreso</button><button type="button" class="os-mini" data-key="finance-sales-invoices:'+e.id+'">Facturas</button></div></div>'};
  const totNet=ev.reduce((n,e)=>n+Number(e.price_net||0),0);
  body='<div class="os-fin-eyebrow"><span>EVENTOS PRIVADOS Y DE EMPRESA</span><span>'+ev.length+' eventos · '+eur(totNet)+' sin IVA</span></div><div class="os-actions" style="margin-bottom:12px">'+btn("Crear evento","finance-new-event")+'</div><div class="os-ev-grid">'+(ev.map(card).join("")||'<p class="os-muted">Aún no hay eventos.</p>')+'</div>';
