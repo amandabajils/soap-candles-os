@@ -814,3 +814,12 @@ html[data-sc] .os-close-line.ok i{background:#E5E8DF;color:#4B5341}
 html[data-sc] .os-close-line.bad i{background:#F1E4D9;color:#A8432F}
 html[data-sc] .os-close-line.wait i{background:var(--linen);color:var(--muted)}
 html[data-sc] .os-close-line b{font-weight:500}
+html[data-sc] .os-ev-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+html[data-sc] .os-ev-card{margin:0!important;display:flex;flex-direction:column;gap:2px}
+html[data-sc] .os-ev-head{display:flex;justify-content:space-between;gap:12px;margin-bottom:8px}
+html[data-sc] .os-ev-head h2{margin:6px 0 2px;font:400 22px var(--serif)}
+html[data-sc] .os-ev-head .os-muted{font-size:12.5px;text-transform:none}
+html[data-sc] .os-ev-margin{text-align:right}
+html[data-sc] .os-ev-margin strong{display:block;font:400 26px var(--serif)}
+html[data-sc] .os-ev-act{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+html[data-sc] .os-fin-tag.ok{background:#E5E8DF;color:#4B5341}
