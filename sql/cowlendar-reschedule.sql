@@ -60,3 +60,14 @@ drop trigger if exists apply_cowlendar_reschedule on public.os_cowlendar_webhook
 create trigger apply_cowlendar_reschedule after insert on public.os_cowlendar_webhook_events
   for each row execute function private.trg_cowlendar_reschedule();
 commit;
+
+-- Marcar como revisado un aviso de Cowlendar desde el Centro de alertas (solo administración).
+create or replace function public.os_cowlendar_mark_reviewed(p_event_id text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not (select private.is_admin()) then raise exception 'Solo administración'; end if;
+  update public.os_cowlendar_webhook_events set processing_status = 'ignored', processed_at = now(),
+    notes = coalesce(notes || ' · ', '') || 'revisado en el OS' where event_id = p_event_id and processing_status = 'needs_review';
+end $$;
+revoke all on function public.os_cowlendar_mark_reviewed(text) from public, anon;
+grant execute on function public.os_cowlendar_mark_reviewed(text) to authenticated, service_role;
