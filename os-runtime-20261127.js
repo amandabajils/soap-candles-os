@@ -1596,16 +1596,19 @@ async function inventoryCloseWorkshop(id){
  if(error)return notify("No se pudo cargar el consumo de vino: "+error.message,true);
  const completed=workshop.status==="completed";
  const forecast=Number(capacityFor(id)?.live_expected??occ(id));
+ let shiftsNow=[];if(!completed){const sh=await db.from("os_instructor_shifts").select("id,instructor_id,attendance_status").eq("session_id",id);shiftsNow=sh.data||[]}
+ const assigned=new Set(shiftsNow.filter(x=>x.attendance_status!=="cancelled").map(x=>x.instructor_id));
+ const instrField=completed?"":'<div class="os-field"><span>¿Quién lo ha impartido?</span><div class="os-assign-list os-close-instr">'+(state.instructorsList||[]).filter(p=>p.status==="active").map(p=>'<label class="os-assign-item"><input type="checkbox" name="instr" value="'+esc(p.id)+'" '+(assigned.has(p.id)?"checked":"")+'><span>'+esc(p.display_name)+'</span></label>').join("")+'</div></div>';
  const recipeOptions=[["standard","Vela y jabón"],["solo_vela","Solo vela"],["solo_jabon","Solo jabón"],["private","Evento privado sin receta definida (revisar)"]];
  const summary='<p><strong>'+fmt(workshop.starts_at)+'</strong> · '+esc(workshop.title)+'</p>'+
   '<p>Plazas previstas: '+forecast+(instructorFor(id)?' · '+esc(instructorFor(id)):'')+'</p>';
  const attendance=completed?"":field("attendees","Asistentes reales","number",actualFor(id)??forecast,'required min="0" max="200" step="1"')+
-  select("workshop_kind","Receta de consumo",recipeOptions,workshop.inventory_recipe_kind||"standard");
+  select("workshop_kind","Receta de consumo",recipeOptions,workshop.inventory_recipe_kind||"standard")+instrField;
  open("inv-close-session",completed?"Rectificar consumo de vino":"Confirmar cierre del taller",summary+attendance+
   field("bottles","Botellas de vino consumidas","number",data?.bottles??"", (completed?'required ':'')+'min="0" max="200" step="1"')+
   (completed?'<p class="os-muted">El stock se ajustará por la diferencia en los talleres incluidos en el recuento de inventario.</p>':
    '<p class="os-muted">Indica 0 si no se consumió vino. Puedes dejar el campo vacío si queda por confirmar.</p>'));
- Object.assign(state.modal,{id,completed,expectedBottles:data?.bottles??null});
+ Object.assign(state.modal,{id,completed,expectedBottles:data?.bottles??null,shiftsNow});
  showModal();
 }
 function inventoryEditor(action,id){
@@ -1921,7 +1924,11 @@ if(kind==="system-check"){
 }
 if(kind.startsWith("inv-")){
  if(kind==="inv-close-session"){
- const {completed,expectedBottles}=state.modal;
+ const {completed,expectedBottles,shiftsNow}=state.modal;
+ if(!completed){const chosen=[...e.target.querySelectorAll('input[name="instr"]:checked')].map(x=>x.value);const ex=shiftsNow||[];
+  const add=chosen.filter(i=>!ex.some(x=>x.instructor_id===i));const rem=ex.filter(x=>!chosen.includes(x.instructor_id)&&x.attendance_status==="planned").map(x=>x.id);
+  if(add.length){const a=await db.from("os_instructor_shifts").insert(add.map(i=>({session_id:id,instructor_id:i,attendance_status:"planned",pay_basis:"pending",payment_status:"unverified"})));if(a.error)throw a.error}
+  if(rem.length){const b=await db.from("os_instructor_shifts").delete().in("id",rem);if(b.error)throw b.error}}
  const x=await db.rpc("os_record_workshop_close",{
   p_session_id:id,p_attendees:completed?null:Number(d.attendees),p_recipe_kind:completed?null:d.workshop_kind,
   p_bottles:d.bottles===""?null:Number(d.bottles),p_expected_bottles:expectedBottles
