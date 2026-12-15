@@ -825,3 +825,17 @@ html[data-sc] .os-ev-act{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 html[data-sc] .os-fin-tag.ok{background:#E5E8DF;color:#4B5341}
 html[data-sc] .os-close-instr{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:2px 8px;margin-top:6px}
 html[data-sc] .os-close-instr .os-assign-item{padding:6px;font-size:14px}
+
+/* ---------- Panel del equipo ---------- */
+html[data-sc] .os-staff{max-width:640px;margin:0 auto;padding:24px 16px 48px;color:var(--ink);font-family:var(--sans)}
+html[data-sc] .os-staff header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:8px}
+html[data-sc] .os-staff header p{margin:2px 0 0;color:var(--muted)}
+html[data-sc] .os-staff h1{margin:0}
+html[data-sc] .os-staff h2{margin:26px 0 10px;font-size:20px}
+html[data-sc] .os-staff-card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:10px}
+html[data-sc] .os-staff-card.todo{border-color:var(--clay)}
+html[data-sc] .os-staff-card p{margin:6px 0 0;font-size:14px}
+html[data-sc] .os-staff-card .os-btn{width:100%;min-height:46px;margin-top:14px}
+html[data-sc] .os-staff-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+html[data-sc] .os-staff-top strong{font-weight:500}
+html[data-sc] .os-staff-note{background:var(--clay-soft);border-radius:12px;padding:12px 14px;margin:10px 0;font-size:13.5px}
