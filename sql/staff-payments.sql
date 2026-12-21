@@ -28,7 +28,7 @@ returns numeric language sql stable security definer set search_path to '' as $$
 $$;
 revoke all on function private.os_instructor_rate(uuid, date, integer) from public, anon, authenticated;
 
--- Turnos desde diciembre de 2026. «estimated»: enviado por el equipo, sin confirmar aún.
+-- Administración ve los turnos desde el 1 de diciembre de 2026; el equipo, desde el 18. «estimated»: enviado por el equipo, sin confirmar aún.
 create or replace function public.os_staff_payments()
 returns table (shift_id uuid, session_id uuid, starts_at timestamptz, instructor text, payee text,
   direct boolean, amount numeric, state text, paid_at date)
@@ -57,7 +57,7 @@ begin
   left join lateral (select q.payee, q.direct from public.os_instructor_payees q
     where q.instructor_id = l.iid and q.effective_from <= (l.at at time zone 'Europe/Madrid')::date
     order by q.effective_from desc limit 1) p on true
-  where (l.at at time zone 'Europe/Madrid')::date >= date '2026-12-01' and l.amt is distinct from 0
+  where (l.at at time zone 'Europe/Madrid')::date >= case when private.is_admin() then date '2026-12-01' else date '2026-12-18' end and l.amt is distinct from 0
   order by l.at, i.display_name;
 end $$;
 
