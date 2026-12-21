@@ -27,7 +27,7 @@ language sql stable security definer set search_path to '' as $$
     where id = (select auth.uid()) and role in ('worker', 'admin') and active)
 $$;
 
--- Talleres del mes en curso, más los anteriores que sigan sin rellenar.
+-- Talleres desde diciembre de 2026 (el calendario del equipo se mueve por meses y semanas).
 create or replace function public.os_staff_workshops()
 returns table (session_id uuid, title text, starts_at timestamptz, ends_at timestamptz,
   capacity integer, seats integer, state text, attendees integer, bottles integer,
@@ -60,8 +60,7 @@ begin
     where x.session_id = s.id and x.attendance_status in ('planned', 'confirmed')
   ) sh on true
   where s.status in ('scheduled', 'completed')
-    and (date_trunc('month', s.starts_at at time zone 'Europe/Madrid') = date_trunc('month', now() at time zone 'Europe/Madrid')
-      or (s.status = 'scheduled' and s.ends_at <= now()))
+    and (s.starts_at at time zone 'Europe/Madrid')::date >= date '2026-12-01'
   order by s.starts_at;
 end $$;
 
