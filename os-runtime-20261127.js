@@ -1609,7 +1609,7 @@ function staffPage(){
  return '<div class="os-staff"><header><div><h1>Soap and Candles</h1>'+(state.profile?.display_name?'<p>'+esc(state.profile.display_name)+'</p>':'')+'</div><div class="os-actions">'+btn("Actualizar","refresh","alt")+btn("Salir","logout","alt")+'</div></header>'+
   '<nav class="os-staff-tabs">'+tb("calendar","Calendario")+tb("pays","Pagos pendientes")+'</nav>'+
   (todo.length?'<section class="os-staff-todo"><strong>'+(todo.length===1?"1 taller por rellenar":todo.length+" talleres por rellenar")+'</strong><div>'+todo.map(w=>btn(homeDay(w.starts_at)+" · "+homeTime(w.starts_at),"staff-report:"+w.session_id)).join("")+'</div></section>':"")+
-  (tab==="pays"?paysBoard(state.staffPays||[],false,(state.staffRows||[]).filter(w=>w.state==="closed"&&!w.instructor_names&&Number(w.attendees)>0)):staffCalendar())+'</div>';
+  (tab==="pays"?paysBoard(state.staffPays||[],false,(state.staffRows||[]).filter(w=>w.state==="closed"&&homeMadridKey(w.starts_at)>="2026-12-18"&&!w.instructor_names&&Number(w.attendees)>0)):staffCalendar())+'</div>';
 }
 function staffCalendar(){
  const rows=state.staffRows||[],D=["LUN","MAR","MIÉ","JUE","VIE","SÁB","DOM"],week=state.layout==="week",today=homeMadridKey(new Date());
@@ -1645,7 +1645,7 @@ function paysBoard(rows,manage,missing){
  const open_=rows.filter(x=>x.state!=="paid"),paid=rows.filter(x=>x.state==="paid"),groups=new Map();
  open_.forEach(x=>{if(!groups.has(x.payee))groups.set(x.payee,[]);groups.get(x.payee).push(x)});
  const line=x=>'<div class="os-pay-line"><span>'+esc(homeDay(x.starts_at))+' '+new Intl.DateTimeFormat("es-ES",{timeZone:"Europe/Madrid",month:"short"}).format(new Date(x.starts_at)).replace(".","")+' · '+homeTime(x.starts_at)+' · '+esc(x.instructor)+(x.state==="estimated"?' <span class="os-chip os-chip-warn">Por confirmar</span>':'')+'</span><b>'+(x.amount==null?"Sin importe":eur(x.amount))+'</b></div>';
- return '<div class="os-pays"><section class="os-pays-total"><span>Pendiente de pagar desde diciembre</span><strong>'+eur(sum(open_))+'</strong>'+(open_.some(x=>x.state==="estimated")?'<small>Incluye '+eur(sum(open_.filter(x=>x.state==="estimated")))+' de talleres sin confirmar por administración</small>':'')+'</section>'+
+ return '<div class="os-pays"><section class="os-pays-total"><span>Pendiente de pagar desde '+(manage?"diciembre":"el 18 de diciembre")+'</span><strong>'+eur(sum(open_))+'</strong>'+(open_.some(x=>x.state==="estimated")?'<small>Incluye '+eur(sum(open_.filter(x=>x.state==="estimated")))+' de talleres sin confirmar por administración</small>':'')+'</section>'+
   (missing?.length?'<section class="os-staff-todo"><strong>Falta indicar quién impartió</strong><p>'+missing.map(w=>esc(homeDayLong(w.starts_at))+' · '+homeTime(w.starts_at)).join(", ")+'. Su pago no está en el total.</p></section>':'')+
   '<div class="os-pays-grid">'+[...groups].sort((a,b)=>Number(a[1][0].direct)-Number(b[1][0].direct)||a[0].localeCompare(b[0],"es")).map(([p,l])=>{const ok=l.filter(x=>x.state==="pending"&&x.amount!=null);return '<section class="os-pay-card"><div class="os-pay-head"><div><h2>'+esc(p)+'</h2><span class="os-muted">'+(l[0].direct?"Pago directo":"Pago a la asociación")+' · '+l.length+(l.length===1?" turno":" turnos")+'</span></div><strong>'+eur(sum(l))+'</strong></div>'+l.map(line).join("")+(manage&&ok.length?'<div class="os-actions">'+btn("Marcar pagado "+eur(sum(ok)),"pays-paid:"+encodeURIComponent(p))+'</div>':'')+'</section>'}).join("")+'</div>'+
   (open_.length?'':'<p class="os-muted">No hay pagos pendientes.</p>')+
