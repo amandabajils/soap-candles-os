@@ -895,3 +895,23 @@ html[data-sc] .os-pays-sep{font:400 22px var(--serif)!important}
   html[data-sc] .os-staff-cal .os-week-col.none .os-week-head{border:0;padding:0;gap:10px}
   html[data-sc] .os-pays-grid{grid-template-columns:1fr}
 }
+/* Pasar lista */
+html[data-sc] .os-roll{margin:6px 0 16px}
+html[data-sc] .os-roll-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:4px}
+html[data-sc] .os-roll-head h3{margin:0;font:400 20px var(--serif)}
+html[data-sc] .os-roll-head b{font:400 15px var(--sans)}
+html[data-sc] .os-roll-row{display:flex;align-items:center;gap:8px;border-top:1px solid var(--linen)}
+html[data-sc] .os-roll-row.on{background:var(--sage-soft);border-radius:10px}
+html[data-sc] .os-roll-main{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 8px;border:0;background:none;text-align:left;font:400 15px var(--sans);color:var(--ink)}
+html[data-sc] button.os-roll-main{cursor:pointer}
+html[data-sc] .os-roll-main i{flex:0 0 26px;height:26px;border-radius:8px;border:1.5px solid var(--brown);background:#fff;color:#fff;font:500 16px/24px var(--sans);text-align:center}
+html[data-sc] .os-roll-row.on i{background:var(--sage);border-color:var(--sage)}
+html[data-sc] .os-roll-main span{min-width:0;overflow-wrap:anywhere}
+html[data-sc] .os-roll-main small{display:block;font:300 12.5px var(--sans);color:var(--muted)}
+html[data-sc] .os-roll-step{display:flex;align-items:center;gap:6px;padding-right:6px}
+html[data-sc] .os-roll-step button{width:44px;height:44px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);font-size:20px;cursor:pointer}
+html[data-sc] .os-roll-step b{font-weight:400;min-width:30px;text-align:center}
+html[data-sc] .os-roll-gap{background:var(--clay-soft);border-radius:12px;padding:10px 12px;font-size:13.5px}
+html[data-sc] .os-roll-row .os-roll-main{background:transparent!important;color:var(--ink)!important;border:0!important;border-radius:10px!important;box-shadow:none!important}
+html[data-sc] .os-roll-row .os-roll-step button{background:#fff!important;color:var(--ink)!important;border:1px solid var(--line)!important}
+html[data-sc] .os-roll-main small{color:var(--muted)!important}
