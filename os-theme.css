@@ -827,15 +827,71 @@ html[data-sc] .os-close-instr{display:grid;grid-template-columns:repeat(auto-fil
 html[data-sc] .os-close-instr .os-assign-item{padding:6px;font-size:14px}
 
 /* ---------- Panel del equipo ---------- */
-html[data-sc] .os-staff{max-width:640px;margin:0 auto;padding:24px 16px 48px;color:var(--ink);font-family:var(--sans)}
-html[data-sc] .os-staff header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:8px}
+html[data-sc] .os-staff{max-width:1240px;margin:0 auto;padding:22px 24px 48px;color:var(--ink);font-family:var(--sans)}
+html[data-sc] .os-staff header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
 html[data-sc] .os-staff header p{margin:2px 0 0;color:var(--muted)}
-html[data-sc] .os-staff h1{margin:0}
-html[data-sc] .os-staff h2{margin:26px 0 10px;font-size:20px}
-html[data-sc] .os-staff-card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:10px}
-html[data-sc] .os-staff-card.todo{border-color:var(--clay)}
-html[data-sc] .os-staff-card p{margin:6px 0 0;font-size:14px}
-html[data-sc] .os-staff-card .os-btn{width:100%;min-height:46px;margin-top:14px}
-html[data-sc] .os-staff-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
-html[data-sc] .os-staff-top strong{font-weight:500}
+html[data-sc] .os-staff h1{margin:0;font:400 28px var(--serif)}
+html[data-sc] .os-staff header .os-actions{flex-wrap:nowrap}
+html[data-sc] .os-staff-tabs,html[data-sc] .os-staff-seg{display:flex;gap:6px}
+html[data-sc] .os-staff-tabs{margin-bottom:16px}
+html[data-sc] .os-staff-tabs button,html[data-sc] .os-staff-seg>button:not(.os-btn){border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:99px;padding:0 18px;min-height:44px;font:400 14px var(--sans);cursor:pointer}
+html[data-sc] .os-staff-tabs button.active,html[data-sc] .os-staff-seg>button.active{background:var(--ink)!important;color:var(--cream)!important;border-color:var(--ink)}
+html[data-sc] .os-staff-todo{background:var(--clay-soft);border-radius:16px;padding:14px 16px;margin-bottom:16px}
+html[data-sc] .os-staff-todo strong{font-weight:500}
+html[data-sc] .os-staff-todo p{margin:4px 0 0;font-size:14px}
+html[data-sc] .os-staff-todo div{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 html[data-sc] .os-staff-note{background:var(--clay-soft);border-radius:12px;padding:12px 14px;margin:10px 0;font-size:13.5px}
+html[data-sc] .os-staff-calbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+html[data-sc] .os-staff-nav{display:flex;align-items:center;gap:8px}
+html[data-sc] .os-staff-nav strong{font:400 26px var(--serif);min-width:210px;text-align:center}
+html[data-sc] .os-staff-nav strong::first-letter{text-transform:uppercase}
+html[data-sc] .os-staff-nav .os-btn{min-width:44px;min-height:44px;font-size:20px;padding:0!important}
+html[data-sc] .os-staff .os-event.st-todo,html[data-sc] .os-staff .os-week-card.st-todo{background:var(--clay)!important;color:#fff!important;border-color:var(--clay)!important}
+html[data-sc] .os-staff .os-event.st-todo *,html[data-sc] .os-staff .os-week-card.st-todo span{color:#fff!important}
+html[data-sc] .os-staff .os-week-card.st-todo .os-week-tag{background:rgba(255,255,255,.22)}
+html[data-sc] .os-staff .os-event.st-sent,html[data-sc] .os-staff .os-week-card.st-sent{background:var(--clay-soft)!important}
+html[data-sc] .os-staff .os-event.st-closed,html[data-sc] .os-staff .os-week-card.st-closed{background:var(--sage-soft)!important}
+html[data-sc] .os-staff .os-event.st-upcoming,html[data-sc] .os-staff .os-week-card.st-upcoming{background:#fff!important}
+html[data-sc] .os-staff-ev{font:300 11.5px var(--sans);max-width:100%;overflow:hidden;text-overflow:ellipsis}
+html[data-sc] .os-staff-legend{display:flex;flex-wrap:wrap;gap:14px;margin:14px 0 0;font-size:12.5px;color:var(--muted)}
+html[data-sc] .os-staff-legend span{display:inline-flex;align-items:center;gap:6px}
+html[data-sc] .os-staff-legend i{width:12px;height:12px;border-radius:4px;border:1px solid var(--line);background:#fff}
+html[data-sc] .os-staff-legend i.st-todo{background:var(--clay)}
+html[data-sc] .os-staff-legend i.st-sent{background:var(--clay-soft)}
+html[data-sc] .os-staff-legend i.st-closed{background:var(--sage-soft)}
+/* Pagos por destinatario */
+html[data-sc] .os-pays{margin-bottom:20px}
+html[data-sc] .os-pays-total{background:var(--ink);color:var(--cream);border-radius:20px;padding:20px 22px;margin-bottom:16px;display:flex;flex-direction:column;gap:4px}
+html[data-sc] .os-pays-total strong{font:400 40px/1.1 var(--serif);color:var(--cream)}
+html[data-sc] .os-pays-total small{font-size:13px;color:var(--sand)}
+html[data-sc] .os-pays-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;align-items:start;margin-bottom:14px}
+html[data-sc] .os-pay-card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:16px 18px}
+html[data-sc] .os-pay-card summary{cursor:pointer;min-height:28px}
+html[data-sc] .os-pay-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:8px}
+html[data-sc] .os-pay-head h2{margin:0!important;font:400 22px var(--serif)!important}
+html[data-sc] .os-pay-head strong{font:400 24px var(--serif);white-space:nowrap}
+html[data-sc] .os-pay-line{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--linen);font-size:14px}
+html[data-sc] .os-pay-line b{font-weight:400;text-align:right}
+html[data-sc] .os-pay-undo{text-align:right;margin-bottom:8px}
+html[data-sc] .os-pays-sep{font:400 22px var(--serif)!important}
+@media (max-width:750px){
+  html[data-sc] .os-staff{padding:14px 10px 40px}
+  html[data-sc] .os-staff h1{font-size:22px}
+  html[data-sc] .os-staff header .os-btn{padding:0 12px!important}
+  html[data-sc] .os-staff-tabs button{flex:1;padding:0 8px}
+  html[data-sc] .os-staff-calbar{flex-direction:column;align-items:stretch}
+  html[data-sc] .os-staff-nav strong{flex:1;min-width:0;font-size:23px}
+  html[data-sc] .os-staff-seg>*{flex:1}
+  html[data-sc] .os-staff-cal{padding:12px 8px!important}
+  html[data-sc] .os-staff-cal .os-calendar-weekday{padding:6px 0!important;letter-spacing:0;font-size:11px!important}
+  html[data-sc] .os-staff-cal .os-day{min-height:78px!important;padding:3px 2px!important}
+  html[data-sc] .os-staff-cal .os-day-number{font-size:12px!important}
+  html[data-sc] .os-staff-cal .os-event{min-height:38px;padding:3px 1px!important;align-items:center;justify-content:center;border-radius:7px!important}
+  html[data-sc] .os-staff-cal .os-event .os-event-time{font-size:11.5px!important;letter-spacing:-.02em}
+  html[data-sc] .os-staff-cal .os-event .os-staff-ev{display:none}
+  html[data-sc] .os-staff-cal .os-week{display:flex;flex-direction:column;gap:8px}
+  html[data-sc] .os-staff-cal .os-week-col{min-height:0;padding:10px 12px}
+  html[data-sc] .os-staff-cal .os-week-col.none{flex-direction:row;align-items:center;justify-content:space-between;padding:6px 12px}
+  html[data-sc] .os-staff-cal .os-week-col.none .os-week-head{border:0;padding:0;gap:10px}
+  html[data-sc] .os-pays-grid{grid-template-columns:1fr}
+}
